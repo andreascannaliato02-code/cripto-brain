@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<title>CRYPTO BRAIN — Paper Portfolio v0.5</title>
+<style>
+:root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1180px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:24px;letter-spacing:.08em;margin:0}.sub,.muted,small{color:var(--muted)}.sub{font-size:13px;margin-top:4px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.card,.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.k{font-size:12px;color:var(--muted)}.v{font-size:24px;font-weight:750;margin-top:6px;overflow-wrap:anywhere}.positive{color:var(--green)}.negative{color:var(--red)}.warning{color:var(--yellow)}
+.layout{display:grid;grid-template-columns:1.35fr .85fr;gap:12px}.panel h2{font-size:16px;margin:0 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #202b3e}.row:last-child{border-bottom:0}
+.asset{display:flex;align-items:center;gap:10px;min-width:0}.coin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#202d44;font-size:12px;font-weight:800;flex:none}.asset b{display:block}.asset small{display:block;margin-top:2px}
+button,input,select{font:inherit}button{background:#263b60;color:white;border:1px solid #385783;border-radius:10px;padding:10px 13px;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#172235;border-color:var(--line)}.danger{background:#492332;border-color:#74364a}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.controls label{font-size:12px;color:var(--muted)}.controls input,.controls select{display:block;width:100%;margin-top:5px;background:#0a1220;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}
+.controls .full{grid-column:1/-1}.actions{display:flex;gap:8px;margin-top:10px}.actions button{flex:1}
+.notice{padding:10px 12px;border-radius:10px;background:#18243a;color:#c5d5ef;font-size:12px;line-height:1.5;margin:12px 0}.notice.warn{background:#352b19;color:#f8df9b}.notice.err{background:#351c29;color:#ffc1ca}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #202b3e;white-space:nowrap}th{color:var(--muted);font-weight:600}
+.tag{font-size:11px;padding:4px 7px;border-radius:7px;background:#1c2a40}.tag.low{color:var(--green)}.tag.med{color:var(--yellow)}.tag.high{color:var(--red)}
+.footer{margin-top:18px;color:var(--muted);font-size:11px;line-height:1.6;text-align:center}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
+@media(max-width:420px){main{padding:16px 11px}.v{font-size:20px}.card,.panel{padding:13px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top">
+  <div><h1>CRYPTO BRAIN</h1><div class="sub">Paper portfolio · analisi e simulazione</div></div>
+  <div class="pill" id="connection">● Inizializzazione dati…</div>
+ </div>
+ <div class="notice">Ambiente esclusivamente simulato. I punteggi sono indicatori sperimentali, non previsioni e non eliminano il rischio. Nessun ordine viene inviato a un exchange.</div>
+ <section class="grid">
+  <div class="card"><div class="k">Valore portafoglio</div><div class="v" id="equity">—</div><small id="equityNote">Liquidità + posizioni</small></div>
+  <div class="card"><div class="k">Liquidità virtuale</div><div class="v" id="cash">—</div><small>Disponibile per simulazioni</small></div>
+  <div class="card"><div class="k">Profitto totale</div><div class="v" id="pnl">—</div><small id="pnlPct">Rispetto al capitale iniziale</small></div>
+  <div class="card"><div class="k">Rischio medio osservato</div><div class="v" id="avgRisk">—</div><small>Indicatore sperimentale 0–100</small></div>
+ </section>
+ <div class="layout">
+  <section class="panel">
+   <h2>Mercato monitorato</h2>
+   <div class="tablewrap"><table><thead><tr><th>Asset</th><th>Prezzo</th><th>24h</th><th>Rischio</th><th>Dati</th></tr></thead><tbody id="marketRows"><tr><td colspan="5">Caricamento…</td></tr></tbody></table></div>
+   <div class="actions"><button class="secondary" id="refreshBtn">Aggiorna dati</button><button class="secondary" id="resetBtn">Reset simulazione</button></div>
+   <small id="updated">In attesa del primo aggiornamento.</small>
+  </section>
+  <section class="panel">
+   <h2>Simulazione operazione</h2>
+   <div class="controls">
+    <label class="full">Criptovaluta<select id="assetSelect"></select></label>
+    <label>Operazione<select id="side"><option value="buy">Acquisto virtuale</option><option value="sell">Vendita virtuale</option></select></label>
+    <label id="amountLabel">Importo totale (€)<input id="amount" type="number" min="1" step="0.01" value="50"></label>
+   </div>
+   <div class="notice" id="tradeInfo">Le operazioni sono simulate. Il costo totale include commissione e slippage ipotetici.</div>
+   <div class="actions"><button id="tradeBtn" disabled>Esegui simulazione</button></div>
+   <div id="tradeStatus" class="muted" style="font-size:12px;margin-top:10px">Nessuna operazione eseguita.</div>
+  </section>
+ </div>
+ <section class="panel" style="margin-top:12px">
+  <h2>Portafoglio virtuale</h2>
+  <div class="tablewrap"><table><thead><tr><th>Asset</th><th>Quantità</th><th>Costo residuo</th><th>Valore attuale</th><th>P/L non realizzato</th></tr></thead><tbody id="positions"><tr><td colspan="5">Nessuna posizione aperta.</td></tr></tbody></table></div>
+ </section>
+ <section class="panel" style="margin-top:12px">
+  <h2>Risk Engine — spiegazione</h2>
+  <div id="riskDetails" class="muted">In attesa dei dati di mercato.</div>
+ </section>
+ <section class="panel" style="margin-top:12px">
+  <h2>Registro simulazioni</h2>
+  <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
+ </section>
+ <div class="footer">CRYPTO BRAIN v0.5 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+</main>
+<script>
+'use strict';
+const ASSETS=[
+ {id:'bitcoin',symbol:'BTC',name:'Bitcoin'},{id:'ethereum',symbol:'ETH',name:'Ethereum'},
+ {id:'solana',symbol:'SOL',name:'Solana'},{id:'binancecoin',symbol:'BNB',name:'BNB'},
+ {id:'ripple',symbol:'XRP',name:'XRP'},{id:'cardano',symbol:'ADA',name:'Cardano'},
+ {id:'chainlink',symbol:'LINK',name:'Chainlink'},{id:'dogecoin',symbol:'DOGE',name:'Dogecoin'}
+];
+const FEE=.0025, SLIPPAGE=.001, MAX_AGE=600, REFRESH_MS=60000, INITIAL_CASH=1000;
+const STORE='cb_paper_v05';
+let market={},lastUpdate=null,fetching=false;
+let state=loadState();
+function loadState(){
+ try{
+  const x=JSON.parse(localStorage.getItem(STORE)||'null');
+  if(x && Number.isFinite(x.cash) && x.positions && typeof x.positions==='object')
+   return {cash:x.cash,positions:x.positions,history:Array.isArray(x.history)?x.history:[],initialCash:Number.isFinite(x.initialCash)?x.initialCash:INITIAL_CASH};
+ }catch(e){}
+ return {cash:INITIAL_CASH,positions:{},history:[],initialCash:INITIAL_CASH};
+}
+function save(){localStorage.setItem(STORE,JSON.stringify(state))}
+function eur(n){return Number.isFinite(n)?n.toLocaleString('it-IT',{style:'currency',currency:'EUR'}):'—'}
+function num(n,d=6){return Number.isFinite(n)?n.toLocaleString('it-IT',{maximumFractionDigits:d}):'—'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ageSec(p){return p&&Number.isFinite(p.updatedAt)?Math.max(0,(Date.now()-p.updatedAt)/1000):Infinity}
+function fresh(p){return !!p&&Number.isFinite(p.price)&&p.price>0&&ageSec(p)<=MAX_AGE}
+function riskFor(p){
+ if(!p||!Number.isFinite(p.change)||!Array.isArray(p.spark)||p.spark.length<8||!Number.isFinite(p.volume)||!Number.isFinite(p.cap)||p.cap<=0)
+  return {score:null,level:'DATI INSUFFICIENTI',reasons:['Servono prezzo, variazione 24h, volume e storico a 7 giorni.']};
+ let score=Math.min(35,Math.abs(p.change)*1.15);
+ const vals=p.spark.filter(v=>Number.isFinite(v)&&v>0);
+ let returns=[];
+ for(let i=1;i<vals.length;i++) if(vals[i-1]>0) returns.push((vals[i]/vals[i-1]-1)*100);
+ let vol=0;
+ if(returns.length>3){const mean=returns.reduce((a,b)=>a+b,0)/returns.length;vol=Math.sqrt(returns.reduce((a,b)=>a+(b-mean)**2,0)/returns.length)}
+ score+=Math.min(35,vol*5);
+ const ratio=p.volume/p.cap;
+ if(ratio<.03) score+=20; else if(ratio<.08) score+=10;
+ if(Math.abs(p.change)>=20) score+=10; else if(Math.abs(p.change)>=10) score+=5;
+ score=Math.max(0,Math.min(100,Math.round(score)));
+ let reasons=[`Variazione 24h: ${p.change.toFixed(2)}%.`,`Volatilità stimata sullo storico disponibile: ${vol.toFixed(2)}%.`,`Rapporto volume/capitalizzazione: ${(ratio*100).toFixed(1)}%.`];
+ if(ratio<.03)reasons.push('Volume relativamente basso rispetto alla capitalizzazione.');
+ if(Math.abs(p.change)>=10)reasons.push('Movimento giornaliero ampio.');
+ const level=score<30?'BASSO':score<60?'MEDIO':'ALTO';
+ return {score,level,reasons,volatility:vol};
+}
+async function refresh(){
+ if(fetching)return;fetching=true;document.getElementById('refreshBtn').disabled=true;
+ document.getElementById('connection').textContent='● Aggiornamento…';
+ try{
+  const ids=ASSETS.map(a=>a.id).join(',');
+  const url=`https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&ids=${encodeURIComponent(ids)}&price_change_percentage=24h&sparkline=true`;
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok)throw new Error(`CoinGecko HTTP ${r.status}`);
+  const data=await r.json();if(!Array.isArray(data))throw new Error('Risposta dati non valida');
+  const now=Date.now(),next={};
+  for(const item of data){
+   if(!item||!ASSETS.some(a=>a.id===item.id))continue;
+   const price=Number(item.current_price),change=Number(item.price_change_percentage_24h);
+   const spark=item.sparkline_in_7d&&Array.isArray(item.sparkline_in_7d.price)?item.sparkline_in_7d.price.map(Number):[];
+   next[item.id]={price,change:Number.isFinite(change)?change:null,volume:Number(item.total_volume),cap:Number(item.market_cap),spark,updatedAt:now};
+  }
+  market={...market,...next};lastUpdate=now;
+  document.getElementById('connection').textContent=`● Dati aggiornati · ${Object.keys(next).length}/${ASSETS.length} asset`;
+ }catch(e){
+  document.getElementById('connection').textContent='● Aggiornamento non riuscito';
+  document.getElementById('connection').style.color='var(--yellow)';
+  document.getElementById('updated').textContent=`Errore dati: ${e.message}. I prezzi precedenti non diventano validi per nuove simulazioni.`;
+ }finally{
+  fetching=false;document.getElementById('refreshBtn').disabled=false;
+  render();document.getElementById('tradeBtn').disabled=false;
+ }
+}
+function render(){
+ const rows=ASSETS.map(a=>{
+  const p=market[a.id],r=riskFor(p),ok=fresh(p),chg=p&&Number.isFinite(p.change)?p.change:null;
+  return `<tr><td><b>${a.symbol}</b> <span class="muted">${a.name}</span></td><td>${p&&Number.isFinite(p.price)?eur(p.price):'—'}</td><td class="${chg===null?'':chg>=0?'positive':'negative'}">${chg===null?'—':(chg>=0?'+':'')+chg.toFixed(2)+'%'}</td><td>${r.score===null?'—':`<span class="tag ${r.score<30?'low':r.score<60?'med':'high'}">${r.level} · ${r.score}</span>`}</td><td class="${ok?'positive':'warning'}">${ok?'AGGIORNATO':p?'DATI VECCHI':'ASSENTE'}</td></tr>`;
+ }).join('');
+ document.getElementById('marketRows').innerHTML=rows;
+ const held=Object.entries(state.positions).filter(([id,pos])=>pos.qty>0);
+ const valuationComplete=held.every(([id])=>fresh(market[id]));
+ const equity=valuationComplete?state.cash+held.reduce((sum,[id,pos])=>sum+pos.qty*market[id].price,0):null;
+ const totalPnl=equity===null?null:equity-state.initialCash;
+ document.getElementById('equity').textContent=equity===null?'—':eur(equity);
+ document.getElementById('equityNote').textContent=equity===null?'Prezzi non aggiornati: valutazione sospesa':'Liquidità + posizioni';
+ document.getElementById('cash').textContent=eur(state.cash);
+ document.getElementById('pnl').textContent=totalPnl===null?'—':(totalPnl>=0?'+':'')+eur(totalPnl);
+ document.getElementById('pnl').className='v '+(totalPnl===null?'':totalPnl>=0?'positive':'negative');
+ document.getElementById('pnlPct').textContent=totalPnl===null?'In attesa di prezzi aggiornati':`${(totalPnl/state.initialCash*100).toFixed(2)}% rispetto al capitale iniziale`;
+ const risks=ASSETS.map(a=>riskFor(market[a.id]).score).filter(Number.isFinite);
+ document.getElementById('avgRisk').textContent=risks.length?`${Math.round(risks.reduce((a,b)=>a+b,0)/risks.length)}/100`:'—';
+ const posRows=Object.entries(state.positions).filter(([id,p])=>p.qty>0).map(([id,p])=>{
+  const a=ASSETS.find(x=>x.id===id),m=market[id],value=m&&fresh(m)?p.qty*m.price:null,pnl=value===null?null:value-p.cost;
+  return `<tr><td><b>${a?a.symbol:id}</b></td><td>${num(p.qty,8)}</td><td>${eur(p.cost)}</td><td>${value===null?'Prezzo non aggiornato':eur(value)}</td><td class="${pnl===null?'':pnl>=0?'positive':'negative'}">${pnl===null?'—':(pnl>=0?'+':'')+eur(pnl)}</td></tr>`;
+ });
+ document.getElementById('positions').innerHTML=posRows.length?posRows.join(''):'<tr><td colspan="5">Nessuna posizione aperta.</td></tr>';
+ const details=ASSETS.map(a=>{const r=riskFor(market[a.id]);return `<div class="row"><div><b>${a.symbol}</b><div class="muted">${r.reasons.map(esc).join(' · ')}</div></div><span class="tag ${r.score===null?'':r.score<30?'low':r.score<60?'med':'high'}">${r.score===null?'N/D':r.score+' · '+r.level}</span></div>`}).join('');
+ document.getElementById('riskDetails').innerHTML=details;
+ document.getElementById('history').innerHTML=state.history.length?state.history.slice(0,30).map(t=>`<tr><td>${new Date(t.time).toLocaleString('it-IT')}</td><td>${t.side==='buy'?'ACQUISTO':'VENDITA'}</td><td>${esc(t.symbol)}</td><td>${num(t.qty,8)}</td><td>${eur(t.net)}</td><td>${eur(t.fee)}</td></tr>`).join(''):'<tr><td colspan="6">Nessuna operazione.</td></tr>';
+ if(lastUpdate)document.getElementById('updated').textContent=`Ultimo aggiornamento riuscito: ${new Date(lastUpdate).toLocaleTimeString('it-IT')}. I dati scadono dopo 10 minuti.`;
+}
+function trade(){
+ const id=document.getElementById('assetSelect').value,side=document.getElementById('side').value,amount=Number(document.getElementById('amount').value),p=market[id],a=ASSETS.find(x=>x.id===id);
+ const status=document.getElementById('tradeStatus');
+ if(!fresh(p)){status.textContent='Operazione bloccata: prezzo assente, non valido o più vecchio di 10 minuti.';return}
+ if(!Number.isFinite(amount)||amount<=0){status.textContent='Inserisci un importo valido.';return}
+ if(side==='buy'){
+  // Importo inserito = spesa complessiva, commissione inclusa.
+  const gross=amount/(1+FEE),fee=amount-gross,execution=gross/(1+SLIPPAGE),qty=execution/p.price;
+  if(amount>state.cash){status.textContent='Liquidità virtuale insufficiente.';return}
+  state.cash-=amount;
+  const old=state.positions[id]||{qty:0,cost:0};
+  old.qty+=qty;old.cost+=amount;state.positions[id]=old;
+  state.history.unshift({time:Date.now(),side,symbol:a.symbol,qty,net:amount,fee});
+  status.textContent=`Acquisto simulato: ${num(qty,8)} ${a.symbol}. Spesa totale ${eur(amount)} (commissione ${eur(fee)}).`;
+ }else{
+  const pos=state.positions[id];
+  if(!pos||pos.qty<=0){status.textContent='Non possiedi questo asset nel portafoglio virtuale.';return}
+  // Importo inserito = quantità da vendere.
+  const qty=amount;
+  if(qty>pos.qty+1e-12){status.textContent=`Quantità insufficiente. Disponibile: ${num(pos.qty,8)} ${a.symbol}.`;return}
+  const gross=qty*p.price*(1-SLIPPAGE),fee=gross*FEE,net=gross-fee;
+  const allocatedCost=pos.cost*(qty/pos.qty);
+  state.cash+=net;pos.qty-=qty;pos.cost-=allocatedCost;
+  if(pos.qty<1e-12){delete state.positions[id]}
+  state.history.unshift({time:Date.now(),side,symbol:a.symbol,qty,net,fee});
+  const realized=net-allocatedCost;
+  status.textContent=`Vendita simulata: netto ${eur(net)}. P/L realizzato stimato: ${realized>=0?'+':''}${eur(realized)} (commissione ${eur(fee)}).`;
+ }
+ state.history=state.history.slice(0,100);save();render();
+}
+function reset(){
+ if(!confirm('Vuoi azzerare il portafoglio virtuale e il registro? Questa azione non si può annullare.'))return;
+ state={cash:INITIAL_CASH,positions:{},history:[],initialCash:INITIAL_CASH};save();render();
+ document.getElementById('tradeStatus').textContent='Simulazione ripristinata a 1.000 € virtuali.';
+}
+document.getElementById('assetSelect').innerHTML=ASSETS.map(a=>`<option value="${a.id}">${a.symbol} — ${a.name}</option>`).join('');
+document.getElementById('side').addEventListener('change',()=>{
+ const sell=document.getElementById('side').value==='sell';
+ document.getElementById('amountLabel').firstChild.textContent=sell?'Quantità da vendere':'Importo totale (€)';
+ document.getElementById('amount').value=sell?'0.01':'50';
+ document.getElementById('amount').step=sell?'any':'0.01';
+ document.getElementById('tradeInfo').textContent=sell?'Per la vendita inserisci la quantità di criptovaluta da vendere. Il ricavo è ridotto da slippage e commissione.':'Per l’acquisto inserisci la spesa complessiva in euro, commissione inclusa.';
+});
+document.getElementById('tradeBtn').addEventListener('click',trade);
+document.getElementById('refreshBtn').addEventListener('click',refresh);
+document.getElementById('resetBtn').addEventListener('click',reset);
+render();refresh();setInterval(refresh,REFRESH_MS);
+</script>
+</body></html>
