@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v1.0</title>
+<title>CRYPTO BRAIN — Paper Portfolio v1.1</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -72,8 +72,8 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.0</h2>
-  <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni con 8 richieste di storico. Ogni simulazione parte da 1.000 € virtuali indipendenti.</div>
+  <h2>Validazione comparativa strategie · v1.1</h2>
+  <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Aggiunge una verifica walk-forward su tre blocchi cronologici per gli storici sufficientemente lunghi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
   <div class="bt-summary" id="btSummary" hidden>
@@ -85,13 +85,13 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.0: confronto tra SMA 7/21, 10/30 e 20/50. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.1: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward verifica la parte finale in tre blocchi cronologici consecutivi, mantenendo fissi i parametri, senza riottimizzarli sui dati di test; gli storici brevi (90 giorni) non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
  </section>
  <section class="panel" style="margin-top:12px">
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.0 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.1 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -296,6 +296,25 @@ function calculateBacktest(series,strategy){
  const holdFinal=holdQty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE),holdReturn=(holdFinal/1000-1)*100;
  return {strategyReturn,holdReturn,drawdown:maxDD*100,trades:completed,finalValue,holdFinal,start:series[0].date,end:series[series.length-1].date,count:series.length};
 }
+function calculateWalkForward(series,strategy){
+ const closes=series.map(x=>x.price),fast=strategy.fast,slow=strategy.slow;
+ if(closes.length<150)return null;
+ const start=Math.floor(closes.length*.60),end=closes.length-1,span=end-start+1,foldSize=Math.floor(span/3);
+ if(foldSize<15)return null;
+ const boundaries=[start+foldSize,start+foldSize*2,end+1];
+ const sma=(i,p)=>{let sum=0;for(let j=i-p+1;j<=i;j++)sum+=closes[j];return sum/p;};
+ let cash=1000,qty=0,hasPosition=false,peak=1000,maxDD=0,foldStartValue=1000,fold=0;const folds=[];
+ for(let i=Math.max(slow,start+1);i<=end;i++){
+  const signal=sma(i-1,fast)>sma(i-1,slow),price=closes[i];
+  if(signal&&!hasPosition){const spend=cash/(1+FEE),execution=spend/(1+SLIPPAGE);qty=execution/price;cash=0;hasPosition=true;}
+  else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;}
+  const value=cash+qty*price;if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
+  if(i+1===boundaries[fold]&&fold<2){folds.push((value/foldStartValue-1)*100);foldStartValue=value;fold++;}
+ }
+ const finalValue=hasPosition?qty*closes[end]*(1-SLIPPAGE)*(1-FEE):cash;
+ folds.push((finalValue/foldStartValue-1)*100);
+ return {returnPct:(finalValue/1000-1)*100,drawdown:maxDD*100,positiveFolds:folds.filter(x=>x>0).length,totalFolds:folds.length,foldReturns:folds,startDate:series[start].date,endDate:series[end].date};
+}
 function calculateOutOfSample(series,strategy){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),split=Math.floor(closes.length*.70);
  if(closes.length-split<20)throw new Error('Dati insufficienti per il test fuori campione');
@@ -324,7 +343,7 @@ async function runBacktest(){
   try{
    const fullSeries=await getHistory(job.asset.id);
    const series=historyWindow(fullSeries,job.days);
-   results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),asset:job.asset,days:job.days,strategy:job.strategy});
+   results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),wf:calculateWalkForward(series,job.strategy),asset:job.asset,days:job.days,strategy:job.strategy});
   }catch(error){errors.push(`${job.asset.symbol} ${job.days}g: ${error.message}`);}
   if((i+1)%(BT_PERIODS.length*BT_STRATEGIES.length)===0&&i<jobs.length-1)await wait(BT_PAUSE);
  }
@@ -337,7 +356,7 @@ async function runBacktest(){
   document.getElementById('btPositive').textContent=`${positive}/${results.length}`;
   document.getElementById('btDone').textContent=`${results.length}/${jobs.length}`;
   summary.hidden=false;table.hidden=false;
-  const oosPositive=results.filter(r=>r.oos.returnPct>0).length;const oosBest=results[0];extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
+  const oosPositive=results.filter(r=>r.oos.returnPct>0).length;const oosBest=results[0];const wfResults=results.filter(r=>r.wf);const wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length;const stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile: '+stable.asset.symbol+' · '+stable.days+'g · '+stable.strategy.name+' · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi).':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
  }
  if(errors.length){status.className='notice warn';status.textContent=`Analisi terminata: ${results.length} test completati, ${errors.length} non disponibili. ${errors.slice(0,5).join(' · ')}`;}
  else{status.className='notice';status.textContent=`Analisi completata: tutti i ${results.length} test sono riusciti. La classifica mostra soltanto performance passate.`;}
