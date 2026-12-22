@@ -312,6 +312,7 @@ function calculateWalkForward(series,strategy){
   if(i+1===boundaries[fold]&&fold<2){folds.push((value/foldStartValue-1)*100);foldStartValue=value;fold++;}
  }
  const finalValue=hasPosition?qty*closes[end]*(1-SLIPPAGE)*(1-FEE):cash;
+ folds.push((finalValue/foldStartValue-1)*100);
  return {returnPct:(finalValue/1000-1)*100,drawdown:maxDD*100,positiveFolds:folds.filter(x=>x>0).length,totalFolds:folds.length,foldReturns:folds,startDate:series[start].date,endDate:series[end].date};
 }
 function calculateOutOfSample(series,strategy){
