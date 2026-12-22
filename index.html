@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v0.6</title>
+<title>CRYPTO BRAIN — Paper Portfolio v0.7</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -24,6 +24,8 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #202b3e;white-space:nowrap}th{color:var(--muted);font-weight:600}
 .tag{font-size:11px;padding:4px 7px;border-radius:7px;background:#1c2a40}.tag.low{color:var(--green)}.tag.med{color:var(--yellow)}.tag.high{color:var(--red)}
 .footer{margin-top:18px;color:var(--muted);font-size:11px;line-height:1.6;text-align:center}
+.backtest-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.backtest-stat{background:#0a1220;border:1px solid var(--line);border-radius:11px;padding:12px}.backtest-stat .v{font-size:20px}.backtest-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.backtest-controls label{font-size:12px;color:var(--muted)}.backtest-controls select{display:block;width:100%;margin-top:5px;background:#0a1220;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}.backtest-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}@media(max-width:600px){.backtest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.backtest-controls{grid-template-columns:1fr 1fr}.backtest-controls button{grid-column:1/-1}}
+
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
 @media(max-width:420px){main{padding:16px 11px}.v{font-size:20px}.card,.panel{padding:13px}}
 </style>
@@ -68,11 +70,29 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Risk Engine — spiegazione</h2>
   <div id="riskDetails" class="muted">In attesa dei dati di mercato.</div>
  </section>
+
+ <section class="panel" style="margin-top:12px" id="backtestPanel">
+  <h2>Backtesting — strategia SMA 7/21</h2>
+  <div class="backtest-controls">
+   <label>Criptovaluta<select id="btAsset"></select></label>
+   <label>Periodo storico<select id="btDays"><option value="90">90 giorni</option><option value="180">180 giorni</option><option value="365">365 giorni</option></select></label>
+   <button id="btRun">Avvia backtest</button>
+  </div>
+  <div id="btStatus" class="notice">Seleziona un asset e avvia il test. Il backtest usa prezzi storici giornalieri e un capitale iniziale simulato di 1.000 €.</div>
+  <div class="backtest-grid" id="btResults" hidden>
+   <div class="backtest-stat"><div class="k">Strategia SMA 7/21</div><div class="v" id="btStrategy">—</div></div>
+   <div class="backtest-stat"><div class="k">Confronto compra e mantieni</div><div class="v" id="btHold">—</div></div>
+   <div class="backtest-stat"><div class="k">Drawdown massimo</div><div class="v" id="btDrawdown">—</div></div>
+   <div class="backtest-stat"><div class="k">Operazioni completate</div><div class="v" id="btTrades">—</div></div>
+  </div>
+  <div id="btExtra" class="backtest-note"></div>
+  <div class="backtest-note">Regole: media mobile semplice a 7 e 21 giorni; il segnale del giorno precedente viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% simulati per ogni acquisto/vendita. I risultati storici non prevedono quelli futuri e non includono tutte le condizioni reali di mercato.</div>
+ </section>
  <section class="panel" style="margin-top:12px">
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v0.6 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v0.7 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -228,6 +248,42 @@ document.getElementById('tradeBtn').addEventListener('click',trade);
 document.getElementById('refreshBtn').addEventListener('click',refresh);
 document.getElementById('resetBtn').addEventListener('click',reset);
 document.getElementById('exportBtn').addEventListener('click',exportCSV);
+document.getElementById('btAsset').innerHTML=ASSETS.map(a=>`<option value="${a.id}">${a.symbol} — ${a.name}</option>`).join('');
+document.getElementById('btRun').addEventListener('click',runBacktest);
+
+async function runBacktest(){
+ const id=document.getElementById('btAsset').value,days=Number(document.getElementById('btDays').value),asset=ASSETS.find(a=>a.id===id);
+ const btn=document.getElementById('btRun'),status=document.getElementById('btStatus'),results=document.getElementById('btResults');
+ btn.disabled=true;btn.textContent='Analisi…';results.hidden=true;document.getElementById('btExtra').textContent='';status.className='notice';status.textContent='Recupero dei prezzi storici…';
+ try{
+  const url=`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart?vs_currency=eur&days=${days}`;
+  const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(`Servizio storico non disponibile (HTTP ${response.status}). Riprova più tardi.`);
+  const payload=await response.json();if(!payload||!Array.isArray(payload.prices))throw new Error('Formato dei dati storici non valido.');
+  const byDay=new Map();for(const point of payload.prices){if(Array.isArray(point)&&Number.isFinite(point[0])&&Number.isFinite(point[1])&&point[1]>0){const date=new Date(point[0]).toISOString().slice(0,10);byDay.set(date,point[1]);}}
+  const series=Array.from(byDay.entries()).map(([date,price])=>({date,price})).sort((a,b)=>a.date.localeCompare(b.date));
+  if(series.length<30)throw new Error('Dati insufficienti: servono almeno 30 prezzi giornalieri validi.');
+  const closes=series.map(x=>x.price),sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
+  let cash=1000,qty=0,completed=0,peak=1000,maxDD=0,hasPosition=false;
+  const equity=[];
+  for(let i=21;i<closes.length;i++){
+   const signal=sma(i-1,7)>sma(i-1,21),price=closes[i];
+   if(signal&&!hasPosition){const spend=cash/(1+FEE),execution=spend/(1+SLIPPAGE);qty=execution/price;cash=0;hasPosition=true;}
+   else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;completed++;}
+   const value=cash+qty*price;equity.push(value);if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
+  }
+  if(hasPosition){cash=qty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE);qty=0;completed++;hasPosition=false;}
+  const finalValue=cash,strategyReturn=(finalValue/1000-1)*100;
+  const holdQty=(1000/(1+FEE)/(1+SLIPPAGE))/closes[0];
+  const holdFinal=holdQty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE),holdReturn=(holdFinal/1000-1)*100;
+  const fmt=v=>`${v>=0?'+':''}${v.toFixed(2)}%`;
+  document.getElementById('btStrategy').textContent=fmt(strategyReturn);document.getElementById('btStrategy').className='v '+(strategyReturn>=0?'positive':'negative');
+  document.getElementById('btHold').textContent=fmt(holdReturn);document.getElementById('btHold').className='v '+(holdReturn>=0?'positive':'negative');
+  document.getElementById('btDrawdown').textContent=`-${(maxDD*100).toFixed(2)}%`;document.getElementById('btTrades').textContent=String(completed);
+  document.getElementById('btExtra').textContent=`Asset: ${asset.symbol} · Periodo effettivo: ${series[0].date} – ${series[series.length-1].date} · Prezzi giornalieri: ${series.length} · Valore finale strategia: ${eur(finalValue)} · Valore finale compra e mantieni: ${eur(holdFinal)}. Il drawdown è calcolato sul valore giornaliero del portafoglio durante il test.`;
+  results.hidden=false;status.className='notice';status.textContent='Backtest completato. Questi sono risultati storici simulati, non segnali di acquisto.';
+ }catch(error){status.className='notice warn';status.textContent=error.message||'Errore durante il backtest.';}
+ finally{btn.disabled=false;btn.textContent='Avvia backtest';}
+}
 function exportCSV(){
  const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
  const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
