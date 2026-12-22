@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v0.5</title>
+<title>CRYPTO BRAIN — Paper Portfolio v0.6</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -45,7 +45,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <section class="panel">
    <h2>Mercato monitorato</h2>
    <div class="tablewrap"><table><thead><tr><th>Asset</th><th>Prezzo</th><th>24h</th><th>Rischio</th><th>Dati</th></tr></thead><tbody id="marketRows"><tr><td colspan="5">Caricamento…</td></tr></tbody></table></div>
-   <div class="actions"><button class="secondary" id="refreshBtn">Aggiorna dati</button><button class="secondary" id="resetBtn">Reset simulazione</button></div>
+   <div class="actions"><button class="secondary" id="refreshBtn">Aggiorna dati</button><button class="secondary" id="exportBtn">Esporta CSV</button><button class="secondary" id="resetBtn">Reset simulazione</button></div>
    <small id="updated">In attesa del primo aggiornamento.</small>
   </section>
   <section class="panel">
@@ -72,7 +72,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v0.5 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v0.6 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -83,18 +83,22 @@ const ASSETS=[
  {id:'chainlink',symbol:'LINK',name:'Chainlink'},{id:'dogecoin',symbol:'DOGE',name:'Dogecoin'}
 ];
 const FEE=.0025, SLIPPAGE=.001, MAX_AGE=600, REFRESH_MS=60000, INITIAL_CASH=1000;
-const STORE='cb_paper_v05';
+const STORE='cb_paper_v06';
 let market={},lastUpdate=null,fetching=false;
 let state=loadState();
 function loadState(){
  try{
   const x=JSON.parse(localStorage.getItem(STORE)||'null');
-  if(x && Number.isFinite(x.cash) && x.positions && typeof x.positions==='object')
-   return {cash:x.cash,positions:x.positions,history:Array.isArray(x.history)?x.history:[],initialCash:Number.isFinite(x.initialCash)?x.initialCash:INITIAL_CASH};
- }catch(e){}
+  if(x&&Number.isFinite(x.cash)&&x.cash>=0&&x.positions&&typeof x.positions==='object'&&!Array.isArray(x.positions)){
+   const positions={};
+   for(const [id,p] of Object.entries(x.positions)) if(ASSETS.some(a=>a.id===id)&&p&&Number.isFinite(p.qty)&&p.qty>0&&Number.isFinite(p.cost)&&p.cost>=0) positions[id]={qty:p.qty,cost:p.cost};
+   const history=Array.isArray(x.history)?x.history.filter(t=>t&&Number.isFinite(t.time)&&['buy','sell'].includes(t.side)&&typeof t.symbol==='string'&&Number.isFinite(t.qty)&&Number.isFinite(t.net)&&Number.isFinite(t.fee)).slice(0,100):[];
+   return {cash:x.cash,positions,history,initialCash:Number.isFinite(x.initialCash)&&x.initialCash>0?x.initialCash:INITIAL_CASH};
+  }
+ }catch(e){console.warn('Archivio locale non leggibile; uso il portafoglio iniziale.',e)}
  return {cash:INITIAL_CASH,positions:{},history:[],initialCash:INITIAL_CASH};
 }
-function save(){localStorage.setItem(STORE,JSON.stringify(state))}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(state));return true}catch(e){document.getElementById('tradeStatus').textContent='Attenzione: impossibile salvare i dati sul dispositivo. Esporta il registro CSV.';return false}}
 function eur(n){return Number.isFinite(n)?n.toLocaleString('it-IT',{style:'currency',currency:'EUR'}):'—'}
 function num(n,d=6){return Number.isFinite(n)?n.toLocaleString('it-IT',{maximumFractionDigits:d}):'—'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -133,9 +137,11 @@ async function refresh(){
   for(const item of data){
    if(!item||!ASSETS.some(a=>a.id===item.id))continue;
    const price=Number(item.current_price),change=Number(item.price_change_percentage_24h);
-   const spark=item.sparkline_in_7d&&Array.isArray(item.sparkline_in_7d.price)?item.sparkline_in_7d.price.map(Number):[];
+   const spark=item.sparkline_in_7d&&Array.isArray(item.sparkline_in_7d.price)?item.sparkline_in_7d.price.map(Number).filter(v=>Number.isFinite(v)&&v>0):[];
+   if(!Number.isFinite(price)||price<=0)continue;
    next[item.id]={price,change:Number.isFinite(change)?change:null,volume:Number(item.total_volume),cap:Number(item.market_cap),spark,updatedAt:now};
   }
+  if(!Object.keys(next).length)throw new Error('Nessun prezzo valido ricevuto');
   market={...market,...next};lastUpdate=now;
   document.getElementById('connection').textContent=`● Dati aggiornati · ${Object.keys(next).length}/${ASSETS.length} asset`;
  }catch(e){
@@ -144,7 +150,7 @@ async function refresh(){
   document.getElementById('updated').textContent=`Errore dati: ${e.message}. I prezzi precedenti non diventano validi per nuove simulazioni.`;
  }finally{
   fetching=false;document.getElementById('refreshBtn').disabled=false;
-  render();document.getElementById('tradeBtn').disabled=false;
+  render();document.getElementById('tradeBtn').disabled=!Object.values(market).some(fresh);
  }
 }
 function render(){
@@ -221,6 +227,14 @@ document.getElementById('side').addEventListener('change',()=>{
 document.getElementById('tradeBtn').addEventListener('click',trade);
 document.getElementById('refreshBtn').addEventListener('click',refresh);
 document.getElementById('resetBtn').addEventListener('click',reset);
+document.getElementById('exportBtn').addEventListener('click',exportCSV);
+function exportCSV(){
+ const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
+ const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='crypto-brain-registro.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ document.getElementById('tradeStatus').textContent='Registro simulazioni esportato in CSV.';
+}
 render();refresh();setInterval(refresh,REFRESH_MS);
 </script>
 </body></html>
