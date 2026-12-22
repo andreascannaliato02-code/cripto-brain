@@ -24,7 +24,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #202b3e;white-space:nowrap}th{color:var(--muted);font-weight:600}
 .tag{font-size:11px;padding:4px 7px;border-radius:7px;background:#1c2a40}.tag.low{color:var(--green)}.tag.med{color:var(--yellow)}.tag.high{color:var(--red)}
 .footer{margin-top:18px;color:var(--muted);font-size:11px;line-height:1.6;text-align:center}
-.backtest-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.backtest-stat{background:#0a1220;border:1px solid var(--line);border-radius:11px;padding:12px}.backtest-stat .v{font-size:20px}.backtest-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.backtest-controls label{font-size:12px;color:var(--muted)}.backtest-controls select{display:block;width:100%;margin-top:5px;background:#0a1220;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}.backtest-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}.bt-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.bt-table{max-height:520px;overflow:auto;margin-top:12px}.bt-table table{min-width:900px}.bt-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.bt-summary .backtest-stat .v{font-size:18px}@media(max-width:600px){.backtest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.backtest-controls{grid-template-columns:1fr 1fr}.backtest-controls button{grid-column:1/-1}.bt-summary{grid-template-columns:1fr}}
+.backtest-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.backtest-stat{background:#0a1220;border:1px solid var(--line);border-radius:11px;padding:12px}.backtest-stat .v{font-size:20px}.backtest-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}.backtest-controls label{font-size:12px;color:var(--muted)}.backtest-controls select{display:block;width:100%;margin-top:5px;background:#0a1220;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}.backtest-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}.bt-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.bt-table{max-height:520px;overflow:auto;margin-top:12px}.bt-table table{min-width:1120px}.bt-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.bt-summary .backtest-stat .v{font-size:18px}@media(max-width:600px){.backtest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.backtest-controls{grid-template-columns:1fr 1fr}.backtest-controls button{grid-column:1/-1}.bt-summary{grid-template-columns:1fr}}
 
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
 @media(max-width:420px){main{padding:16px 11px}.v{font-size:20px}.card,.panel{padding:13px}}
@@ -74,11 +74,11 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  <section class="panel" style="margin-top:12px" id="backtestPanel">
   <h2>Validazione comparativa strategie · v1.0</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni con 8 richieste di storico. Ogni simulazione parte da 1.000 € virtuali indipendenti.</div>
-  <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">24 test previsti</span></div>
+  <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
   <div class="bt-summary" id="btSummary" hidden>
    <div class="backtest-stat"><div class="k">Miglior risultato storico</div><div class="v" id="btBest">—</div></div>
-   <div class="backtest-stat"><div class="k">Test in positivo</div><div class="v" id="btPositive">—</div></div>
+   <div class="backtest-stat"><div class="k">Test storici positivi</div><div class="v" id="btPositive">—</div></div>
    <div class="backtest-stat"><div class="k">Test completati</div><div class="v" id="btDone">—</div></div>
   </div>
   <div class="bt-table" id="btTableWrap" hidden>
@@ -326,7 +326,7 @@ async function runBacktest(){
    const series=historyWindow(fullSeries,job.days);
    results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),asset:job.asset,days:job.days,strategy:job.strategy});
   }catch(error){errors.push(`${job.asset.symbol} ${job.days}g: ${error.message}`);}
-  if(job.days===365&&i<jobs.length-1)await wait(BT_PAUSE);
+  if((i+1)%(BT_PERIODS.length*BT_STRATEGIES.length)===0&&i<jobs.length-1)await wait(BT_PAUSE);
  }
  results.sort((a,b)=>b.oos.returnPct-a.oos.returnPct);
  const fmt=v=>`${v>=0?'+':''}${v.toFixed(2)}%`;
