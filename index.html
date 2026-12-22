@@ -230,7 +230,7 @@ document.getElementById('resetBtn').addEventListener('click',reset);
 document.getElementById('exportBtn').addEventListener('click',exportCSV);
 function exportCSV(){
  const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
- const csv='\\uFEFF'+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+ const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='crypto-brain-registro.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  document.getElementById('tradeStatus').textContent='Registro simulazioni esportato in CSV.';
