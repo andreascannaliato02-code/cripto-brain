@@ -85,7 +85,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.6: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.7: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
  </section>
  <section class="panel" style="margin-top:12px" id="advancedPanel">
   <h2>Advanced Lab · validazione + portafoglio simulato</h2>
@@ -500,7 +500,8 @@ async function runDiversifiedPortfolio(){
   let cash=0,feesPaid=0,trades=0;
   const first=common[0],initial=1000,allocation=initial/n;
   for(let j=0;j<n;j++){const price=maps[j].get(first),spend=allocation/(1+fee);feesPaid+=allocation-spend;units[j]=spend/(1+slip)/price;feesPaid+=spend-spend/(1+slip);trades++;}
-  let peak=initial,maxDD=0,lastMonth=first.slice(0,7),finalValue=initial;
+  const holdUnits=units.slice();
+  let peak=initial,maxDD=0,holdPeak=initial,holdMaxDD=0,lastMonth=first.slice(0,7),finalValue=initial,holdFinal=initial;
   for(let i=0;i<common.length;i++){
    const date=common[i],prices=maps.map(m=>m.get(date));
    if(i>0&&date.slice(0,7)!==lastMonth){
@@ -509,7 +510,7 @@ async function runDiversifiedPortfolio(){
      const current=units[j]*prices[j];
      if(current>target){
       const qty=(current-target)/prices[j],gross=qty*prices[j]*(1-slip),feePaid=gross*fee,net=gross-feePaid;
-      units[j]-=qty;cash+=net;feesPaid+=gross-net;trades++;
+      units[j]-=qty;cash+=net;feesPaid+=gross-net+qty*prices[j]*slip;trades++;
      }else if(current<target&&cash>0){
       const desired=target-current,spend=Math.min(cash,desired*(1+fee));
       const net=spend/(1+fee),qty=net/(1+slip)/prices[j];
@@ -520,6 +521,8 @@ async function runDiversifiedPortfolio(){
    }
    const value=cash+units.reduce((s,q,j)=>s+q*prices[j],0);finalValue=value;
    if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
+   const holdValue=holdUnits.reduce((s,q,j)=>s+q*prices[j],0);holdFinal=holdValue;
+   if(holdValue>holdPeak)holdPeak=holdValue;const holdDD=holdPeak>0?(holdPeak-holdValue)/holdPeak:0;if(holdDD>holdMaxDD)holdMaxDD=holdDD;
   }
   const pct=(finalValue/initial-1)*100;
   document.getElementById('portfolioFinal').textContent=eur(finalValue);
@@ -527,7 +530,7 @@ async function runDiversifiedPortfolio(){
   document.getElementById('portfolioReturn').className='v '+(pct>=0?'positive':'negative');
   document.getElementById('portfolioDD').textContent='-'+(maxDD*100).toFixed(2)+'%';
   summary.hidden=false;
-  details.textContent='Portafoglio virtuale equiponderato su '+n+' asset, ribilanciato all’inizio di ogni mese disponibile. Periodo comune: '+first+' – '+common[common.length-1]+' ('+common.length+' rilevazioni giornaliere). Capitale iniziale: 1.000 €. Commissione e slippage applicati agli acquisti/vendite simulati. Operazioni di ribilanciamento: '+trades+'; costi stimati complessivi: '+eur(feesPaid)+'. Il modello parte da zero posizioni e non include imposte, spread variabili o vincoli di liquidità reali.';
+  details.textContent='Portafoglio equiponderato su '+n+' asset, ribilanciato mensilmente. Periodo comune: '+first+' – '+common[common.length-1]+' ('+common.length+' rilevazioni giornaliere). Capitale iniziale: 1.000 €. Confronto buy-and-hold equiponderato senza ribilanciamento: '+(holdFinal/initial*100-100).toFixed(2)+'%, drawdown massimo -'+(holdMaxDD*100).toFixed(2)+'%. Ribilanciato: '+pct.toFixed(2)+'%, drawdown massimo -'+(maxDD*100).toFixed(2)+'%. Commissioni e slippage inclusi; costi stimati complessivi: '+eur(feesPaid)+'. Operazioni simulate: '+trades+'. Il modello non include imposte, spread variabili o vincoli di liquidità reali.';
   status.textContent='Simulazione completata. Risultato storico, non previsione.';
  }catch(e){status.textContent='Simulazione non completata: '+(e.message||String(e));}
  finally{btn.disabled=false;btn.textContent='Ripeti simulazione portafoglio';}
