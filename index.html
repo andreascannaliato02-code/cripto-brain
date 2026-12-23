@@ -257,22 +257,29 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function getHistory(id){
  const key=id+':365';if(btCache.has(key))return btCache.get(key);
  const url=`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart?vs_currency=eur&days=365`;
- let response,lastError;
+ let payload=null,lastError='nessuna risposta';
  for(let attempt=0;attempt<4;attempt++){
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),20000);
+  const timeout=setTimeout(()=>controller.abort(),25000);
   try{
-   response=await fetch(url,{cache:'no-store',signal:controller.signal});
-  }catch(error){lastError=error;if(attempt===3)throw new Error('Richiesta dati scaduta dopo 4 tentativi');}
-  finally{clearTimeout(timeout);}
-  if(response&&response.ok)break;
-  if(response&&response.status!==429&&response.status<500)throw new Error(`HTTP ${response.status}`);
-  if(attempt===3)throw new Error(response?`HTTP ${response.status} dopo 4 tentativi`:'CoinGecko non ha risposto dopo 4 tentativi');
-  const retryHeader=response&&response.headers.get('Retry-After');
-  const retrySeconds=retryHeader&&Number.isFinite(Number(retryHeader))?Number(retryHeader):Math.min(30,8*Math.pow(2,attempt));
-  await wait(Math.max(5000,Math.min(30000,retrySeconds*1000)));
+   const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+   if(!response.ok){
+    if(response.status!==429&&response.status<500)throw new Error(`HTTP ${response.status}`);
+    lastError=`HTTP ${response.status}`;
+   }else{
+    payload=await response.json();
+    if(!payload||!Array.isArray(payload.prices))throw new Error('Formato storico non valido');
+    clearTimeout(timeout);
+    break;
+   }
+  }catch(error){
+   lastError=error&&error.name==='AbortError'?'Timeout durante download dati':(error.message||'Errore di rete');
+   if(error.message==='Formato storico non valido'){clearTimeout(timeout);throw error;}
+  }finally{clearTimeout(timeout);}
+  if(attempt===3)throw new Error(lastError+' dopo 4 tentativi');
+  await wait(Math.min(20000,5000*Math.pow(2,attempt)));
  }
- const payload=await response.json();if(!payload||!Array.isArray(payload.prices))throw new Error('Formato storico non valido');
+ if(!payload||!Array.isArray(payload.prices))throw new Error('Dati storici non ricevuti');
  const byDay=new Map();
  for(const point of payload.prices)if(Array.isArray(point)&&Number.isFinite(point[0])&&Number.isFinite(point[1])&&point[1]>0){const day=new Date(point[0]).toISOString().slice(0,10);byDay.set(day,point[1]);}
  const series=Array.from(byDay.entries()).map(([date,price])=>({date,price})).sort((a,b)=>a.date.localeCompare(b.date));
