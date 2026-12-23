@@ -257,15 +257,20 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function getHistory(id){
  const key=id+':365';if(btCache.has(key))return btCache.get(key);
  const url=`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart?vs_currency=eur&days=365`;
- let response;
+ let response,lastError;
  for(let attempt=0;attempt<4;attempt++){
-  response=await fetch(url,{cache:'no-store'});
-  if(response.ok)break;
-  if(response.status!==429&&response.status<500)throw new Error(`HTTP ${response.status}`);
-  if(attempt===3)throw new Error(`HTTP ${response.status} dopo 4 tentativi`);
-  const retryHeader=response.headers.get('Retry-After');
-  const retrySeconds=retryHeader&&Number.isFinite(Number(retryHeader))?Number(retryHeader):Math.min(60,15*Math.pow(2,attempt));
-  await wait(Math.max(10000,Math.min(60000,retrySeconds*1000)));
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  try{
+   response=await fetch(url,{cache:'no-store',signal:controller.signal});
+  }catch(error){lastError=error;if(attempt===3)throw new Error('Richiesta dati scaduta dopo 4 tentativi');}
+  finally{clearTimeout(timeout);}
+  if(response&&response.ok)break;
+  if(response&&response.status!==429&&response.status<500)throw new Error(`HTTP ${response.status}`);
+  if(attempt===3)throw new Error(response?`HTTP ${response.status} dopo 4 tentativi`:'CoinGecko non ha risposto dopo 4 tentativi');
+  const retryHeader=response&&response.headers.get('Retry-After');
+  const retrySeconds=retryHeader&&Number.isFinite(Number(retryHeader))?Number(retryHeader):Math.min(30,8*Math.pow(2,attempt));
+  await wait(Math.max(5000,Math.min(30000,retrySeconds*1000)));
  }
  const payload=await response.json();if(!payload||!Array.isArray(payload.prices))throw new Error('Formato storico non valido');
  const byDay=new Map();
