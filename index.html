@@ -72,8 +72,8 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.1</h2>
-  <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Aggiunge una verifica walk-forward su tre blocchi cronologici per gli storici sufficientemente lunghi.</div>
+  <h2>Validazione comparativa strategie · v1.2</h2>
+  <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
   <div class="bt-summary" id="btSummary" hidden>
@@ -85,13 +85,13 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.1: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward verifica la parte finale in tre blocchi cronologici consecutivi, mantenendo fissi i parametri, senza riottimizzarli sui dati di test; gli storici brevi (90 giorni) non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.2: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
  </section>
  <section class="panel" style="margin-top:12px">
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.1 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.2 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -296,24 +296,49 @@ function calculateBacktest(series,strategy){
  const holdFinal=holdQty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE),holdReturn=(holdFinal/1000-1)*100;
  return {strategyReturn,holdReturn,drawdown:maxDD*100,trades:completed,finalValue,holdFinal,start:series[0].date,end:series[series.length-1].date,count:series.length};
 }
-function calculateWalkForward(series,strategy){
- const closes=series.map(x=>x.price),fast=strategy.fast,slow=strategy.slow;
- if(closes.length<150)return null;
- const start=Math.floor(closes.length*.60),end=closes.length-1,span=end-start+1,foldSize=Math.floor(span/3);
- if(foldSize<15)return null;
- const boundaries=[start+foldSize,start+foldSize*2,end+1];
- const sma=(i,p)=>{let sum=0;for(let j=i-p+1;j<=i;j++)sum+=closes[j];return sum/p;};
- let cash=1000,qty=0,hasPosition=false,peak=1000,maxDD=0,foldStartValue=1000,fold=0;const folds=[];
- for(let i=Math.max(slow,start+1);i<=end;i++){
+function simulateWalkForwardRange(closes,fast,slow,from,to){
+ const sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
+ let cash=1000,qty=0,hasPosition=false,completed=0;const equity=[1000];
+ for(let i=Math.max(slow,from);i<=to;i++){
   const signal=sma(i-1,fast)>sma(i-1,slow),price=closes[i];
   if(signal&&!hasPosition){const spend=cash/(1+FEE),execution=spend/(1+SLIPPAGE);qty=execution/price;cash=0;hasPosition=true;}
-  else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;}
-  const value=cash+qty*price;if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
-  if(i+1===boundaries[fold]&&fold<2){folds.push((value/foldStartValue-1)*100);foldStartValue=value;fold++;}
+  else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;completed++;}
+  equity.push(cash+qty*price);
  }
- const finalValue=hasPosition?qty*closes[end]*(1-SLIPPAGE)*(1-FEE):cash;
- folds.push((finalValue/foldStartValue-1)*100);
- return {returnPct:(finalValue/1000-1)*100,drawdown:maxDD*100,positiveFolds:folds.filter(x=>x>0).length,totalFolds:folds.length,foldReturns:folds,startDate:series[start].date,endDate:series[end].date};
+ if(hasPosition){cash=qty*closes[to]*(1-SLIPPAGE)*(1-FEE);qty=0;completed++;equity.push(cash);}
+ return {finalValue:cash,returnPct:(cash/1000-1)*100,trades:completed,equity};
+}
+function calculateWalkForward(series){
+ const closes=series.map(x=>x.price),n=closes.length;
+ const maxSlow=Math.max(...BT_STRATEGIES.map(x=>x.slow));
+ const firstTest=Math.floor(n*.40),foldSize=Math.floor(n*.20);
+ if(firstTest<maxSlow+2||foldSize<15)return null;
+ const folds=[];let capital=1000,peak=1000,maxDD=0;
+ for(let fold=0;fold<3;fold++){
+  const testStart=firstTest+fold*foldSize;
+  const testEnd=fold===2?n-1:Math.min(n-1,testStart+foldSize-1);
+  const trainingEnd=testStart-1;
+  let selected=null;
+  for(const candidate of BT_STRATEGIES){
+   if(trainingEnd<candidate.slow+1)continue;
+   const trained=simulateWalkForwardRange(closes,candidate.fast,candidate.slow,candidate.slow,trainingEnd);
+   if(!selected||trained.returnPct>selected.trainingReturn){
+    selected={strategy:candidate,trainingReturn:trained.returnPct};
+   }
+  }
+  if(!selected||testEnd-testStart+1<15)return null;
+  const tested=simulateWalkForwardRange(closes,selected.strategy.fast,selected.strategy.slow,testStart,testEnd);
+  const foldReturn=tested.returnPct;
+  folds.push({returnPct:foldReturn,strategy:selected.strategy.name,trainingReturn:selected.trainingReturn,start:series[testStart].date,end:series[testEnd].date,trades:tested.trades});
+  for(const point of tested.equity){
+   const value=capital*point/1000;
+   if(value>peak)peak=value;
+   const dd=peak>0?(peak-value)/peak:0;
+   if(dd>maxDD)maxDD=dd;
+  }
+  capital*=tested.finalValue/1000;
+ }
+ return {returnPct:(capital/1000-1)*100,drawdown:maxDD*100,positiveFolds:folds.filter(x=>x.returnPct>0).length,totalFolds:folds.length,foldReturns:folds.map(x=>x.returnPct),folds,startDate:folds[0].start,endDate:folds[folds.length-1].end};
 }
 function calculateOutOfSample(series,strategy){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),split=Math.floor(closes.length*.70);
@@ -349,14 +374,14 @@ async function runBacktest(){
  }
  results.sort((a,b)=>b.oos.returnPct-a.oos.returnPct);
  const fmt=v=>`${v>=0?'+':''}${v.toFixed(2)}%`;
- document.getElementById('btRows').innerHTML=results.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.asset.symbol}</b></td><td>${r.days} giorni</td><td>${r.strategy.name}</td><td class="${r.strategyReturn>=0?'positive':'negative'}"><b>${fmt(r.strategyReturn)}</b></td><td class="${r.holdReturn>=0?'positive':'negative'}">${fmt(r.holdReturn)}</td><td class="negative">-${r.drawdown.toFixed(2)}%</td><td>${r.trades}</td><td class="${r.oos.returnPct>=0?'positive':'negative'}"><b>${fmt(r.oos.returnPct)}</b></td><td class="${r.oos.benchmarkReturn>=0?'positive':'negative'}">${fmt(r.oos.benchmarkReturn)}</td><td class="negative">-${r.oos.drawdown.toFixed(2)}%</td><td class="${r.wf&&r.wf.returnPct>=0?'positive':r.wf?'negative':''}"><b>${r.wf?fmt(r.wf.returnPct):'—'}</b></td><td>${r.wf?`${r.wf.positiveFolds}/${r.wf.totalFolds}`:'—'}</td><td class="${r.wf?'negative':''}">${r.wf?fmt(r.wf.drawdown):'—'}</td></tr>`).join('')||'<tr><td colspan="14">Nessun test completato.</td></tr>';
+ document.getElementById('btRows').innerHTML=results.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.asset.symbol}</b></td><td>${r.days} giorni</td><td>${r.strategy.name}</td><td class="${r.strategyReturn>=0?'positive':'negative'}"><b>${fmt(r.strategyReturn)}</b></td><td class="${r.holdReturn>=0?'positive':'negative'}">${fmt(r.holdReturn)}</td><td class="negative">-${r.drawdown.toFixed(2)}%</td><td>${r.trades}</td><td class="${r.oos.returnPct>=0?'positive':'negative'}"><b>${fmt(r.oos.returnPct)}</b></td><td class="${r.oos.benchmarkReturn>=0?'positive':'negative'}">${fmt(r.oos.benchmarkReturn)}</td><td class="negative">-${r.oos.drawdown.toFixed(2)}%</td><td class="${r.wf&&r.wf.returnPct>=0?'positive':r.wf?'negative':''}"><b>${r.wf?fmt(r.wf.returnPct):'—'}</b></td><td>${r.wf?`${r.wf.positiveFolds}/${r.wf.totalFolds}`:'—'}</td><td class="${r.wf?'negative':''}">${r.wf?'-'+r.wf.drawdown.toFixed(2)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="14">Nessun test completato.</td></tr>';
  if(results.length){
   const best=[...results].sort((a,b)=>b.strategyReturn-a.strategyReturn)[0],positive=results.filter(r=>r.strategyReturn>0).length;
   document.getElementById('btBest').textContent=`${best.asset.symbol} · ${best.days}g · ${fmt(best.strategyReturn)}`;
   document.getElementById('btPositive').textContent=`${positive}/${results.length}`;
   document.getElementById('btDone').textContent=`${results.length}/${jobs.length}`;
   summary.hidden=false;table.hidden=false;
-  const oosPositive=results.filter(r=>r.oos.returnPct>0).length;const oosBest=results[0];const wfResults=results.filter(r=>r.wf);const wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length;const stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile: '+stable.asset.symbol+' · '+stable.days+'g · '+stable.strategy.name+' · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi).':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
+  const oosPositive=results.filter(r=>r.oos.returnPct>0).length;const oosBest=results[0];const wfResults=results.filter(r=>r.wf);const wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length;const stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile: '+stable.asset.symbol+' · '+stable.days+'g · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi; strategie selezionate: '+stable.wf.folds.map(f=>f.strategy).join(', ')+').':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
  }
  if(errors.length){status.className='notice warn';status.textContent=`Analisi terminata: ${results.length} test completati, ${errors.length} non disponibili. ${errors.slice(0,5).join(' · ')}`;}
  else{status.className='notice';status.textContent=`Analisi completata: tutti i ${results.length} test sono riusciti. La classifica mostra soltanto performance passate.`;}
