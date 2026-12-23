@@ -331,7 +331,7 @@ function historyWindow(series,days){
  if(window.length<30)throw new Error(`Dati insufficienti per ${days} giorni (${window.length} punti)`);
  return window;
 }
-function calculateBacktest(series,strategy,fee=fee,slippage=slippage){
+function calculateBacktest(series,strategy,fee=FEE,slippage=SLIPPAGE){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
  let cash=1000,qty=0,completed=0,peak=1000,maxDD=0,hasPosition=false;
  for(let i=slow;i<closes.length;i++){
@@ -412,7 +412,7 @@ function calculateWalkForward(series){
  }
  return {returnPct:(compounded-1)*100,drawdown:maxDD*100,positiveFolds,totalFolds:3,foldReturns:folds,selectedStrategies:selected,startDate:series[initialTrainEnd+1].date,endDate:series[n-1].date};
 }
-function calculateOutOfSample(series,strategy,fee=fee,slippage=slippage){
+function calculateOutOfSample(series,strategy,fee=FEE,slippage=SLIPPAGE){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),split=Math.floor(closes.length*.70);
  if(closes.length-split<20)throw new Error('Dati insufficienti per il test fuori campione');
  const sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
