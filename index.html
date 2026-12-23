@@ -72,8 +72,8 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.6</h2>
-  <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
+  <h2>Validazione comparativa strategie · v1.7</h2>
+  <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Include test OOS, walk-forward, stress test dei costi e analisi di portafoglio simulato. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
   <div class="bt-summary" id="btSummary" hidden>
@@ -85,13 +85,25 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.6: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.7: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+ </section>
+ <section class="panel" style="margin-top:12px" id="advancedPanel">
+  <h2>Advanced Lab · validazione + portafoglio simulato</h2>
+  <div class="backtest-note">Analisi aggregate delle simulazioni, stress test dei costi e confronto di un portafoglio virtuale diversificato con ribilanciamento mensile. Nessuna operazione reale.</div>
+  <div class="bt-toolbar"><button id="portfolioRun" class="secondary">Simula portafoglio diversificato</button><span id="portfolioStatus" class="muted">Esegui prima l'analisi completa per le statistiche delle strategie.</span></div>
+  <div class="bt-summary" id="portfolioSummary" hidden>
+   <div class="backtest-stat"><div class="k">Valore finale virtuale</div><div class="v" id="portfolioFinal">—</div></div>
+   <div class="backtest-stat"><div class="k">Rendimento netto</div><div class="v" id="portfolioReturn">—</div></div>
+   <div class="backtest-stat"><div class="k">Drawdown massimo</div><div class="v" id="portfolioDD">—</div></div>
+  </div>
+  <div id="portfolioDetails" class="backtest-note"></div>
+  <div id="robustnessReport" class="bt-table"></div>
  </section>
  <section class="panel" style="margin-top:12px">
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.6 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.7 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -264,6 +276,7 @@ document.getElementById('refreshBtn').addEventListener('click',refresh);
 document.getElementById('resetBtn').addEventListener('click',reset);
 document.getElementById('exportBtn').addEventListener('click',exportCSV);
 document.getElementById('btRun').addEventListener('click',runBacktest);
+document.getElementById('portfolioRun').addEventListener('click',runDiversifiedPortfolio);
 
 const BT_PERIODS=[90,180,365];
 const BT_STRATEGIES=[{name:'SMA 7/21',fast:7,slow:21},{name:'SMA 10/30',fast:10,slow:30},{name:'SMA 20/50',fast:20,slow:50}];
@@ -271,6 +284,7 @@ const BT_PAUSE=3000;
 const wfCache=new Map();
 const btCache=new Map();
 const historyPromises=new Map();
+let lastBacktestResults=[];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function getHistory(id){
  const key=id+':365';
@@ -317,22 +331,22 @@ function historyWindow(series,days){
  if(window.length<30)throw new Error(`Dati insufficienti per ${days} giorni (${window.length} punti)`);
  return window;
 }
-function calculateBacktest(series,strategy){
+function calculateBacktest(series,strategy,fee=FEE,slippage=SLIPPAGE){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
  let cash=1000,qty=0,completed=0,peak=1000,maxDD=0,hasPosition=false;
  for(let i=slow;i<closes.length;i++){
   const signal=sma(i-1,fast)>sma(i-1,slow),price=closes[i];
-  if(signal&&!hasPosition){const spend=cash/(1+FEE),execution=spend/(1+SLIPPAGE);qty=execution/price;cash=0;hasPosition=true;}
-  else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;completed++;}
+  if(signal&&!hasPosition){const spend=cash/(1+fee),execution=spend/(1+slippage);qty=execution/price;cash=0;hasPosition=true;}
+  else if(!signal&&hasPosition){cash=qty*price*(1-slippage)*(1-fee);qty=0;hasPosition=false;completed++;}
   const value=cash+qty*price;if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
  }
- if(hasPosition){cash=qty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE);qty=0;completed++;}
+ if(hasPosition){cash=qty*closes[closes.length-1]*(1-slippage)*(1-fee);qty=0;completed++;}
  const finalValue=cash;
  if(finalValue>peak)peak=finalValue;
  const finalDD=peak>0?(peak-finalValue)/peak:0;if(finalDD>maxDD)maxDD=finalDD;
  const strategyReturn=(finalValue/1000-1)*100;
- const holdQty=(1000/(1+FEE)/(1+SLIPPAGE))/closes[0];
- const holdFinal=holdQty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE),holdReturn=(holdFinal/1000-1)*100;
+ const holdQty=(1000/(1+fee)/(1+slippage))/closes[0];
+ const holdFinal=holdQty*closes[closes.length-1]*(1-slippage)*(1-fee),holdReturn=(holdFinal/1000-1)*100;
  return {strategyReturn,holdReturn,drawdown:maxDD*100,trades:completed,finalValue,holdFinal,start:series[0].date,end:series[series.length-1].date,count:series.length};
 }
 function simulateWalkForwardRange(closes,fast,slow,from,to){
@@ -398,23 +412,23 @@ function calculateWalkForward(series){
  }
  return {returnPct:(compounded-1)*100,drawdown:maxDD*100,positiveFolds,totalFolds:3,foldReturns:folds,selectedStrategies:selected,startDate:series[initialTrainEnd+1].date,endDate:series[n-1].date};
 }
-function calculateOutOfSample(series,strategy){
+function calculateOutOfSample(series,strategy,fee=FEE,slippage=SLIPPAGE){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),split=Math.floor(closes.length*.70);
  if(closes.length-split<20)throw new Error('Dati insufficienti per il test fuori campione');
  const sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
  let cash=1000,qty=0,hasPosition=false,completed=0,peak=1000,maxDD=0;
  for(let i=Math.max(slow,split+1);i<closes.length;i++){
   const signal=sma(i-1,fast)>sma(i-1,slow),price=closes[i];
-  if(signal&&!hasPosition){const spend=cash/(1+FEE),execution=spend/(1+SLIPPAGE);qty=execution/price;cash=0;hasPosition=true;}
-  else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;completed++;}
+  if(signal&&!hasPosition){const spend=cash/(1+fee),execution=spend/(1+slippage);qty=execution/price;cash=0;hasPosition=true;}
+  else if(!signal&&hasPosition){cash=qty*price*(1-slippage)*(1-fee);qty=0;hasPosition=false;completed++;}
   const value=cash+qty*price;if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
  }
- if(hasPosition){cash=qty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE);qty=0;completed++;}
+ if(hasPosition){cash=qty*closes[closes.length-1]*(1-slippage)*(1-fee);qty=0;completed++;}
  const finalValue=cash;
  if(finalValue>peak)peak=finalValue;
  const finalDD=peak>0?(peak-finalValue)/peak:0;if(finalDD>maxDD)maxDD=finalDD;
- const benchmarkQty=(1000/(1+FEE)/(1+SLIPPAGE))/closes[split];
- const benchmark=benchmarkQty*closes[closes.length-1]*(1-SLIPPAGE)*(1-FEE);
+ const benchmarkQty=(1000/(1+fee)/(1+slippage))/closes[split];
+ const benchmark=benchmarkQty*closes[closes.length-1]*(1-slippage)*(1-fee);
  return {returnPct:(finalValue/1000-1)*100,drawdown:maxDD*100,trades:completed,benchmarkReturn:(benchmark/1000-1)*100,splitDate:series[split].date,endDate:series[series.length-1].date};
 }
 async function runBacktest(){
@@ -437,12 +451,14 @@ async function runBacktest(){
    const series=historyWindow(fullSeries,job.days);
    const wfKey=`${job.asset.id}:${job.days}`;
    if(!wfCache.has(wfKey))wfCache.set(wfKey,calculateWalkForward(series));
-   results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),wf:wfCache.get(wfKey),asset:job.asset,days:job.days,strategy:job.strategy});
+   results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),stress:calculateBacktest(series,job.strategy,FEE*2,SLIPPAGE*2),wf:wfCache.get(wfKey),asset:job.asset,days:job.days,strategy:job.strategy});
   }catch(error){errors.push(`${job.asset.symbol} ${job.days}g ${job.strategy.name}: ${error.message||String(error)}`);}
   await wait(0);
   if((i+1)%(BT_PERIODS.length*BT_STRATEGIES.length)===0&&i<jobs.length-1)await wait(BT_PAUSE);
  }
+ lastBacktestResults=results.slice();
  results.sort((a,b)=>b.oos.returnPct-a.oos.returnPct);
+ renderRobustnessReport();
  const fmt=v=>`${v>=0?'+':''}${v.toFixed(2)}%`;
  document.getElementById('btRows').innerHTML=results.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.asset.symbol}</b></td><td>${r.days} giorni</td><td>${r.strategy.name}</td><td class="${r.strategyReturn>=0?'positive':'negative'}"><b>${fmt(r.strategyReturn)}</b></td><td class="${r.holdReturn>=0?'positive':'negative'}">${fmt(r.holdReturn)}</td><td class="negative">-${r.drawdown.toFixed(2)}%</td><td>${r.trades}</td><td class="${r.oos.returnPct>=0?'positive':'negative'}"><b>${fmt(r.oos.returnPct)}</b></td><td class="${r.oos.benchmarkReturn>=0?'positive':'negative'}">${fmt(r.oos.benchmarkReturn)}</td><td class="negative">-${r.oos.drawdown.toFixed(2)}%</td><td class="${r.wf&&r.wf.returnPct>=0?'positive':r.wf?'negative':''}"><b>${r.wf?fmt(r.wf.returnPct):'—'}</b></td><td>${r.wf?`${r.wf.positiveFolds}/${r.wf.totalFolds}`:'—'}</td><td>${r.wf?r.wf.selectedStrategies.join(' → '):'—'}</td><td class="${r.wf?'negative':''}">${r.wf?'-'+r.wf.drawdown.toFixed(2)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="15">Nessun test completato.</td></tr>';
  if(results.length){
@@ -457,6 +473,76 @@ async function runBacktest(){
  else{status.className='notice';status.textContent=`Analisi completata: tutti i ${results.length} test sono riusciti. La classifica mostra soltanto performance passate.`;}
  btn.disabled=false;btn.textContent='Ripeti analisi completa';
 }
+
+function renderRobustnessReport(){
+ const root=document.getElementById('robustnessReport');
+ if(!lastBacktestResults.length){root.innerHTML='<div class="backtest-note">Nessun risultato disponibile. Avvia l’analisi completa.</div>';return;}
+ const group=(key)=>{const m=new Map();for(const r of lastBacktestResults){const k=key(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r);}return [...m.entries()];};
+ const avg=(arr,fn)=>arr.reduce((s,x)=>s+fn(x),0)/arr.length;
+ const strategies=group(r=>r.strategy.name).map(([name,arr])=>({name,n:arr.length,oos:avg(arr,r=>r.oos.returnPct),oosPositive:arr.filter(r=>r.oos.returnPct>0).length,wf:arr.filter(r=>r.wf),wfPositive:arr.filter(r=>r.wf&&r.wf.returnPct>0).length,stress:avg(arr,r=>r.stress.strategyReturn)}));
+ const assets=group(r=>r.asset.symbol).map(([name,arr])=>({name,n:arr.length,oos:avg(arr,r=>r.oos.returnPct),wf:arr.filter(r=>r.wf),wfPositive:arr.filter(r=>r.wf&&r.wf.returnPct>0).length}));
+ root.innerHTML='<h3 style="font-size:14px;margin:12px 0 6px">Robustezza per strategia</h3><table><thead><tr><th>Strategia</th><th>Test</th><th>OOS medio</th><th>OOS positivi</th><th>WF positivi</th><th>Media storico con costi ×2</th></tr></thead><tbody>'+strategies.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.n+'</td><td class="'+(s.oos>=0?'positive':'negative')+'">'+s.oos.toFixed(2)+'%</td><td>'+s.oosPositive+'/'+s.n+'</td><td>'+s.wfPositive+'/'+s.wf.length+'</td><td class="'+(s.stress>=0?'positive':'negative')+'">'+s.stress.toFixed(2)+'%</td></tr>').join('')+'</tbody></table><h3 style="font-size:14px;margin:16px 0 6px">Robustezza per asset</h3><table><thead><tr><th>Asset</th><th>Test</th><th>OOS medio</th><th>WF positivi</th></tr></thead><tbody>'+assets.map(a=>'<tr><td>'+a.name+'</td><td>'+a.n+'</td><td class="'+(a.oos>=0?'positive':'negative')+'">'+a.oos.toFixed(2)+'%</td><td>'+a.wfPositive+'/'+a.wf.length+'</td></tr>').join('')+'</tbody></table><div class="backtest-note">Stress test: ricalcolo storico con commissione e slippage raddoppiati. Le percentuali aggregate descrivono questo campione, non probabilità di successo. I test su asset e finestre correlate o sovrapposte non sono osservazioni indipendenti; la classifica OOS è esplorativa e la selezione del migliore dopo aver visto i risultati introduce rischio di selezione.</div>';
+}
+async function runDiversifiedPortfolio(){
+ const btn=document.getElementById('portfolioRun'),status=document.getElementById('portfolioStatus'),summary=document.getElementById('portfolioSummary'),details=document.getElementById('portfolioDetails');
+ btn.disabled=true;btn.textContent='Simulazione in corso…';summary.hidden=true;details.textContent='';
+ try{
+  const loaded=[];
+  for(let i=0;i<ASSETS.length;i++){
+   status.textContent='Caricamento storico portafoglio '+(i+1)+'/'+ASSETS.length+'…';
+   const series=await getHistory(ASSETS[i].id);loaded.push({asset:ASSETS[i],series});
+   await wait(250);
+  }
+  const maps=loaded.map(x=>new Map(x.series.map(p=>[p.date,p.price])));
+  const common=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d))).sort();
+  if(common.length<60)throw new Error('Date comuni insufficienti tra gli asset.');
+  const n=loaded.length,fee=FEE,slip=SLIPPAGE,units=Array(n).fill(0);
+  let cash=0,feesPaid=0,trades=0;
+  const first=common[0],initial=1000,allocation=initial/n;
+  for(let j=0;j<n;j++){const price=maps[j].get(first),spend=allocation/(1+fee);feesPaid+=allocation-spend;units[j]=spend/(1+slip)/price;feesPaid+=spend-spend/(1+slip);trades++;}
+  const holdUnits=units.slice();
+  let peak=initial,maxDD=0,holdPeak=initial,holdMaxDD=0,lastMonth=first.slice(0,7),finalValue=initial,holdFinal=initial;
+  for(let i=0;i<common.length;i++){
+   const date=common[i],prices=maps.map(m=>m.get(date));
+   if(i>0&&date.slice(0,7)!==lastMonth){
+    const equity=cash+units.reduce((s,q,j)=>s+q*prices[j],0),target=equity/n;
+    for(let j=0;j<n;j++){
+     const current=units[j]*prices[j];
+     if(current>target){
+      const qty=(current-target)/prices[j],gross=qty*prices[j]*(1-slip),feePaid=gross*fee,net=gross-feePaid;
+      units[j]-=qty;cash+=net;feesPaid+=gross-net+qty*prices[j]*slip;trades++;
+     }else if(current<target&&cash>0){
+      const desired=target-current,spend=Math.min(cash,desired*(1+fee));
+      const net=spend/(1+fee),qty=net/(1+slip)/prices[j];
+      units[j]+=qty;cash-=spend;feesPaid+=spend-net+net-net/(1+slip);trades++;
+     }
+    }
+    lastMonth=date.slice(0,7);
+   }
+   const value=cash+units.reduce((s,q,j)=>s+q*prices[j],0);finalValue=value;
+   if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
+   const holdValue=holdUnits.reduce((s,q,j)=>s+q*prices[j],0);holdFinal=holdValue;
+   if(holdValue>holdPeak)holdPeak=holdValue;const holdDD=holdPeak>0?(holdPeak-holdValue)/holdPeak:0;if(holdDD>holdMaxDD)holdMaxDD=holdDD;
+  }
+  const endPrices=maps.map(m=>m.get(common[common.length-1]));
+  const liquidatedValue=cash+units.reduce((s,q,j)=>s+q*endPrices[j]*(1-slip)*(1-fee),0);
+  const holdLiquidated=holdUnits.reduce((s,q,j)=>s+q*endPrices[j]*(1-slip)*(1-fee),0);
+  feesPaid+=units.reduce((s,q,j)=>s+q*endPrices[j]*(slip+(1-slip)*fee),0);
+  const finalDD=peak>0?(peak-liquidatedValue)/peak:0;if(finalDD>maxDD)maxDD=finalDD;
+  const holdFinalDD=holdPeak>0?(holdPeak-holdLiquidated)/holdPeak:0;if(holdFinalDD>holdMaxDD)holdMaxDD=holdFinalDD;
+  finalValue=liquidatedValue;holdFinal=holdLiquidated;
+  const pct=(finalValue/initial-1)*100;
+  document.getElementById('portfolioFinal').textContent=eur(finalValue);
+  document.getElementById('portfolioReturn').textContent=(pct>=0?'+':'')+pct.toFixed(2)+'%';
+  document.getElementById('portfolioReturn').className='v '+(pct>=0?'positive':'negative');
+  document.getElementById('portfolioDD').textContent='-'+(maxDD*100).toFixed(2)+'%';
+  summary.hidden=false;
+  details.textContent='Portafoglio equiponderato su '+n+' asset, ribilanciato mensilmente. Periodo comune: '+first+' – '+common[common.length-1]+' ('+common.length+' rilevazioni giornaliere). Capitale iniziale: 1.000 €. Confronto buy-and-hold equiponderato senza ribilanciamento: '+(holdFinal/initial*100-100).toFixed(2)+'%, drawdown massimo -'+(holdMaxDD*100).toFixed(2)+'%. Ribilanciato: '+pct.toFixed(2)+'%, drawdown massimo -'+(maxDD*100).toFixed(2)+'%. Commissioni e slippage inclusi; costi stimati complessivi: '+eur(feesPaid)+'. Operazioni simulate: '+trades+'. Il modello non include imposte, spread variabili o vincoli di liquidità reali.';
+  status.textContent='Simulazione completata. Risultato storico, non previsione.';
+ }catch(e){status.textContent='Simulazione non completata: '+(e.message||String(e));}
+ finally{btn.disabled=false;btn.textContent='Ripeti simulazione portafoglio';}
+}
+
 function exportCSV(){
  const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
  const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
