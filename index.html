@@ -82,7 +82,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <div class="backtest-stat"><div class="k">Test completati</div><div class="v" id="btDone">—</div></div>
   </div>
   <div class="bt-table" id="btTableWrap" hidden>
-   <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
+   <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
   <div class="backtest-note">Validazione v1.2: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
@@ -310,35 +310,50 @@ function simulateWalkForwardRange(closes,fast,slow,from,to){
 }
 function calculateWalkForward(series){
  const closes=series.map(x=>x.price),n=closes.length;
- const maxSlow=Math.max(...BT_STRATEGIES.map(x=>x.slow));
- const firstTest=Math.floor(n*.40),foldSize=Math.floor(n*.20);
- if(firstTest<maxSlow+2||foldSize<15)return null;
- const folds=[];let capital=1000,peak=1000,maxDD=0;
- for(let fold=0;fold<3;fold++){
-  const testStart=firstTest+fold*foldSize;
-  const testEnd=fold===2?n-1:Math.min(n-1,testStart+foldSize-1);
-  const trainingEnd=testStart-1;
-  let selected=null;
-  for(const candidate of BT_STRATEGIES){
-   if(trainingEnd<candidate.slow+1)continue;
-   const trained=simulateWalkForwardRange(closes,candidate.fast,candidate.slow,candidate.slow,trainingEnd);
-   if(!selected||trained.returnPct>selected.trainingReturn){
-    selected={strategy:candidate,trainingReturn:trained.returnPct};
-   }
-  }
-  if(!selected||testEnd-testStart+1<15)return null;
-  const tested=simulateWalkForwardRange(closes,selected.strategy.fast,selected.strategy.slow,testStart,testEnd);
-  const foldReturn=tested.returnPct;
-  folds.push({returnPct:foldReturn,strategy:selected.strategy.name,trainingReturn:selected.trainingReturn,start:series[testStart].date,end:series[testEnd].date,trades:tested.trades});
-  for(const point of tested.equity){
-   const value=capital*point/1000;
+ if(n<150)return null;
+ const initialTrainEnd=Math.floor(n*.40)-1,remaining=n-initialTrainEnd-1,foldSize=Math.floor(remaining/3);
+ if(foldSize<15)return null;
+ const boundaries=[initialTrainEnd+1+foldSize,initialTrainEnd+1+foldSize*2,n];
+ const sma=(i,p)=>{let sum=0;for(let j=i-p+1;j<=i;j++)sum+=closes[j];return sum/p;};
+ const simulate=(strategy,from,to,startingEquity=1000,track=false)=>{
+  const fast=strategy.fast,slow=strategy.slow;
+  let cash=startingEquity,qty=0,hasPosition=false,peak=startingEquity,maxDD=0;
+  const equity=[];
+  for(let i=Math.max(slow,from);i<=to;i++){
+   const signal=sma(i-1,fast)>sma(i-1,slow),price=closes[i];
+   if(signal&&!hasPosition){const spend=cash/(1+FEE),execution=spend/(1+SLIPPAGE);qty=execution/price;cash=0;hasPosition=true;}
+   else if(!signal&&hasPosition){cash=qty*price*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;}
+   const value=cash+qty*price;
    if(value>peak)peak=value;
-   const dd=peak>0?(peak-value)/peak:0;
-   if(dd>maxDD)maxDD=dd;
+   const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
+   if(track)equity.push(value);
   }
-  capital*=tested.finalValue/1000;
+  if(hasPosition){cash=qty*closes[to]*(1-SLIPPAGE)*(1-FEE);qty=0;hasPosition=false;}
+  return {finalValue:cash,returnPct:(cash/startingEquity-1)*100,drawdown:maxDD*100,equity};
+ };
+ let compounded=1,peak=1,maxDD=0,positiveFolds=0;
+ const folds=[],selected=[];
+ let trainEnd=initialTrainEnd;
+ for(let fold=0;fold<3;fold++){
+  const testStart=trainEnd+1,testEnd=boundaries[fold]-1;
+  let chosen=null,best=-Infinity;
+  for(const candidate of BT_STRATEGIES){
+   const training=calculateBacktest(series.slice(0,trainEnd+1),candidate);
+   if(training.strategyReturn>best){best=training.strategyReturn;chosen=candidate;}
+  }
+  if(!chosen||testEnd-testStart+1<10)return null;
+  const test=simulate(chosen,testStart,testEnd,1000,true);
+  folds.push(test.returnPct);selected.push(chosen.name);
+  if(test.returnPct>0)positiveFolds++;
+  for(const value of test.equity){
+   const portfolio=compounded*(value/1000);
+   if(portfolio>peak)peak=portfolio;
+   const dd=peak>0?(peak-portfolio)/peak:0;if(dd>maxDD)maxDD=dd;
+  }
+  compounded*=test.finalValue/1000;
+  trainEnd=testEnd;
  }
- return {returnPct:(capital/1000-1)*100,drawdown:maxDD*100,positiveFolds:folds.filter(x=>x.returnPct>0).length,totalFolds:folds.length,foldReturns:folds.map(x=>x.returnPct),folds,startDate:folds[0].start,endDate:folds[folds.length-1].end};
+ return {returnPct:(compounded-1)*100,drawdown:maxDD*100,positiveFolds,totalFolds:3,foldReturns:folds,selectedStrategies:selected,startDate:series[initialTrainEnd+1].date,endDate:series[n-1].date};
 }
 function calculateOutOfSample(series,strategy){
  const fast=strategy.fast,slow=strategy.slow,closes=series.map(x=>x.price),split=Math.floor(closes.length*.70);
@@ -368,20 +383,20 @@ async function runBacktest(){
   try{
    const fullSeries=await getHistory(job.asset.id);
    const series=historyWindow(fullSeries,job.days);
-   results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),wf:calculateWalkForward(series,job.strategy),asset:job.asset,days:job.days,strategy:job.strategy});
+   results.push({...calculateBacktest(series,job.strategy),oos:calculateOutOfSample(series,job.strategy),wf:calculateWalkForward(series),asset:job.asset,days:job.days,strategy:job.strategy});
   }catch(error){errors.push(`${job.asset.symbol} ${job.days}g: ${error.message}`);}
   if((i+1)%(BT_PERIODS.length*BT_STRATEGIES.length)===0&&i<jobs.length-1)await wait(BT_PAUSE);
  }
  results.sort((a,b)=>b.oos.returnPct-a.oos.returnPct);
  const fmt=v=>`${v>=0?'+':''}${v.toFixed(2)}%`;
- document.getElementById('btRows').innerHTML=results.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.asset.symbol}</b></td><td>${r.days} giorni</td><td>${r.strategy.name}</td><td class="${r.strategyReturn>=0?'positive':'negative'}"><b>${fmt(r.strategyReturn)}</b></td><td class="${r.holdReturn>=0?'positive':'negative'}">${fmt(r.holdReturn)}</td><td class="negative">-${r.drawdown.toFixed(2)}%</td><td>${r.trades}</td><td class="${r.oos.returnPct>=0?'positive':'negative'}"><b>${fmt(r.oos.returnPct)}</b></td><td class="${r.oos.benchmarkReturn>=0?'positive':'negative'}">${fmt(r.oos.benchmarkReturn)}</td><td class="negative">-${r.oos.drawdown.toFixed(2)}%</td><td class="${r.wf&&r.wf.returnPct>=0?'positive':r.wf?'negative':''}"><b>${r.wf?fmt(r.wf.returnPct):'—'}</b></td><td>${r.wf?`${r.wf.positiveFolds}/${r.wf.totalFolds}`:'—'}</td><td class="${r.wf?'negative':''}">${r.wf?'-'+r.wf.drawdown.toFixed(2)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="14">Nessun test completato.</td></tr>';
+ document.getElementById('btRows').innerHTML=results.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.asset.symbol}</b></td><td>${r.days} giorni</td><td>${r.strategy.name}</td><td class="${r.strategyReturn>=0?'positive':'negative'}"><b>${fmt(r.strategyReturn)}</b></td><td class="${r.holdReturn>=0?'positive':'negative'}">${fmt(r.holdReturn)}</td><td class="negative">-${r.drawdown.toFixed(2)}%</td><td>${r.trades}</td><td class="${r.oos.returnPct>=0?'positive':'negative'}"><b>${fmt(r.oos.returnPct)}</b></td><td class="${r.oos.benchmarkReturn>=0?'positive':'negative'}">${fmt(r.oos.benchmarkReturn)}</td><td class="negative">-${r.oos.drawdown.toFixed(2)}%</td><td class="${r.wf&&r.wf.returnPct>=0?'positive':r.wf?'negative':''}"><b>${r.wf?fmt(r.wf.returnPct):'—'}</b></td><td>${r.wf?`${r.wf.positiveFolds}/${r.wf.totalFolds}`:'—'}</td><td class="${r.wf?'negative':''}">${r.wf?'-'+r.wf.drawdown.toFixed(2)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="15">Nessun test completato.</td></tr>';
  if(results.length){
   const best=[...results].sort((a,b)=>b.strategyReturn-a.strategyReturn)[0],positive=results.filter(r=>r.strategyReturn>0).length;
   document.getElementById('btBest').textContent=`${best.asset.symbol} · ${best.days}g · ${fmt(best.strategyReturn)}`;
   document.getElementById('btPositive').textContent=`${positive}/${results.length}`;
   document.getElementById('btDone').textContent=`${results.length}/${jobs.length}`;
   summary.hidden=false;table.hidden=false;
-  const oosPositive=results.filter(r=>r.oos.returnPct>0).length;const oosBest=results[0];const wfResults=results.filter(r=>r.wf);const wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length;const stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile: '+stable.asset.symbol+' · '+stable.days+'g · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi; strategie selezionate: '+stable.wf.folds.map(f=>f.strategy).join(', ')+').':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
+  const oosPositive=results.filter(r=>r.oos.returnPct>0).length;const oosBest=results[0];const wfResults=results.filter(r=>r.wf);const wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length;const stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile (almeno 2 blocchi positivi): '+stable.asset.symbol+' · '+stable.days+'g · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi; strategie selezionate: '+stable.wf.folds.map(f=>f.strategy).join(', ')+').':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
  }
  if(errors.length){status.className='notice warn';status.textContent=`Analisi terminata: ${results.length} test completati, ${errors.length} non disponibili. ${errors.slice(0,5).join(' · ')}`;}
  else{status.className='notice';status.textContent=`Analisi completata: tutti i ${results.length} test sono riusciti. La classifica mostra soltanto performance passate.`;}
