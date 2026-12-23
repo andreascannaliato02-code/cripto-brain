@@ -103,7 +103,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.7 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.7.1 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -417,7 +417,7 @@ function calculateOutOfSample(series,strategy,fee=FEE,slippage=SLIPPAGE){
  if(closes.length-split<20)throw new Error('Dati insufficienti per il test fuori campione');
  const sma=(end,period)=>{let sum=0;for(let j=end-period+1;j<=end;j++)sum+=closes[j];return sum/period;};
  let cash=1000,qty=0,hasPosition=false,completed=0,peak=1000,maxDD=0;
- for(let i=Math.max(slow,split+1);i<closes.length;i++){
+ for(let i=Math.max(slow,split);i<closes.length;i++){
   const signal=sma(i-1,fast)>sma(i-1,slow),price=closes[i];
   if(signal&&!hasPosition){const spend=cash/(1+fee),execution=spend/(1+slippage);qty=execution/price;cash=0;hasPosition=true;}
   else if(!signal&&hasPosition){cash=qty*price*(1-slippage)*(1-fee);qty=0;hasPosition=false;completed++;}
@@ -506,12 +506,18 @@ async function runDiversifiedPortfolio(){
    const date=common[i],prices=maps.map(m=>m.get(date));
    if(i>0&&date.slice(0,7)!==lastMonth){
     const equity=cash+units.reduce((s,q,j)=>s+q*prices[j],0),target=equity/n;
+    // Prima vendi tutti gli asset sovrappesati, poi acquista quelli sottopesati.
+    // In questo modo l'ordine dell'array ASSETS non blocca gli acquisti iniziali.
     for(let j=0;j<n;j++){
      const current=units[j]*prices[j];
      if(current>target){
       const qty=(current-target)/prices[j],gross=qty*prices[j]*(1-slip),feePaid=gross*fee,net=gross-feePaid;
       units[j]-=qty;cash+=net;feesPaid+=gross-net+qty*prices[j]*slip;trades++;
-     }else if(current<target&&cash>0){
+     }
+    }
+    for(let j=0;j<n;j++){
+     const current=units[j]*prices[j];
+     if(current<target&&cash>1e-8){
       const desired=target-current,spend=Math.min(cash,desired*(1+fee));
       const net=spend/(1+fee),qty=net/(1+slip)/prices[j];
       units[j]+=qty;cash-=spend;feesPaid+=spend-net+net-net/(1+slip);trades++;
