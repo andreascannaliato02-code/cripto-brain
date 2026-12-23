@@ -524,6 +524,13 @@ async function runDiversifiedPortfolio(){
    const holdValue=holdUnits.reduce((s,q,j)=>s+q*prices[j],0);holdFinal=holdValue;
    if(holdValue>holdPeak)holdPeak=holdValue;const holdDD=holdPeak>0?(holdPeak-holdValue)/holdPeak:0;if(holdDD>holdMaxDD)holdMaxDD=holdDD;
   }
+  const endPrices=maps.map(m=>m.get(common[common.length-1]));
+  const liquidatedValue=cash+units.reduce((s,q,j)=>s+q*endPrices[j]*(1-slip)*(1-fee),0);
+  const holdLiquidated=holdUnits.reduce((s,q,j)=>s+q*endPrices[j]*(1-slip)*(1-fee),0);
+  feesPaid+=units.reduce((s,q,j)=>s+q*endPrices[j]*(slip+(1-slip)*fee),0);
+  const finalDD=peak>0?(peak-liquidatedValue)/peak:0;if(finalDD>maxDD)maxDD=finalDD;
+  const holdFinalDD=holdPeak>0?(holdPeak-holdLiquidated)/holdPeak:0;if(holdFinalDD>holdMaxDD)holdMaxDD=holdFinalDD;
+  finalValue=liquidatedValue;holdFinal=holdLiquidated;
   const pct=(finalValue/initial-1)*100;
   document.getElementById('portfolioFinal').textContent=eur(finalValue);
   document.getElementById('portfolioReturn').textContent=(pct>=0?'+':'')+pct.toFixed(2)+'%';
