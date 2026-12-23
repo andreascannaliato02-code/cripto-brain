@@ -72,7 +72,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.5.1</h2>
+  <h2>Validazione comparativa strategie · v1.5.2</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
@@ -85,13 +85,13 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.5.1: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.5.2: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
  </section>
  <section class="panel" style="margin-top:12px">
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.5.1 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.5.2 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -101,7 +101,7 @@ const ASSETS=[
  {id:'ripple',symbol:'XRP',name:'XRP'},{id:'cardano',symbol:'ADA',name:'Cardano'},
  {id:'chainlink',symbol:'LINK',name:'Chainlink'},{id:'dogecoin',symbol:'DOGE',name:'Dogecoin'}
 ];
-const FEE=.0025, SLIPPAGE=.001, MAX_AGE=600, REFRESH_MS=60000, INITIAL_CASH=1000;
+const FEE=.0025, SLIPPAGE=.001, MAX_AGE=600, REFRESH_MS=120000, INITIAL_CASH=1000;
 const STORE='cb_paper_v06';
 let market={},lastUpdate=null,fetching=false;
 let state=loadState();
@@ -145,13 +145,28 @@ function riskFor(p){
 }
 async function refresh(){
  if(fetching)return;fetching=true;document.getElementById('refreshBtn').disabled=true;
- document.getElementById('connection').textContent='● Aggiornamento…';
+ const connection=document.getElementById('connection');
+ connection.style.color='';
+ connection.textContent='● Aggiornamento…';
  try{
   const ids=ASSETS.map(a=>a.id).join(',');
   const url=`https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&ids=${encodeURIComponent(ids)}&price_change_percentage=24h&sparkline=true`;
-  const r=await fetch(url,{cache:'no-store'});
-  if(!r.ok)throw new Error(`CoinGecko HTTP ${r.status}`);
-  const data=await r.json();if(!Array.isArray(data))throw new Error('Risposta dati non valida');
+  let data=null,lastError='Rete non raggiungibile';
+  for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+   try{
+    const r=await fetch(url,{cache:'no-store',signal:controller.signal});
+    if(!r.ok)throw new Error(`CoinGecko HTTP ${r.status}`);
+    const payload=await r.json();
+    if(!Array.isArray(payload))throw new Error('Risposta dati non valida');
+    data=payload;break;
+   }catch(error){
+    lastError=error&&error.name==='AbortError'?'Timeout rete/API':(error.message||'Rete non raggiungibile');
+    if(attempt<2)connection.textContent=`● Connessione instabile · nuovo tentativo ${attempt+2}/3…`;
+   }finally{clearTimeout(timeout);}
+   if(attempt<2)await wait(attempt===0?5000:12000);
+  }
+  if(!data)throw new Error(lastError);
   const now=Date.now(),next={};
   for(const item of data){
    if(!item||!ASSETS.some(a=>a.id===item.id))continue;
@@ -162,10 +177,11 @@ async function refresh(){
   }
   if(!Object.keys(next).length)throw new Error('Nessun prezzo valido ricevuto');
   market={...market,...next};lastUpdate=now;
-  document.getElementById('connection').textContent=`● Dati aggiornati · ${Object.keys(next).length}/${ASSETS.length} asset`;
+  connection.textContent=`● Dati aggiornati · ${Object.keys(next).length}/${ASSETS.length} asset`;
+  connection.style.color='var(--green)';
  }catch(e){
-  document.getElementById('connection').textContent='● Aggiornamento non riuscito';
-  document.getElementById('connection').style.color='var(--yellow)';
+  connection.textContent='● Aggiornamento non riuscito';
+  connection.style.color='var(--yellow)';
   document.getElementById('updated').textContent=`Errore dati: ${e.message}. I prezzi precedenti non diventano validi per nuove simulazioni.`;
  }finally{
   fetching=false;document.getElementById('refreshBtn').disabled=false;
