@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v1.9.3</title>
+<title>CRYPTO BRAIN — Paper Portfolio v1.9.4</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -99,7 +99,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.9.3</h2>
+  <h2>Validazione comparativa strategie · v1.9.4</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Include test OOS, walk-forward, stress test dei costi e analisi di portafoglio simulato. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
@@ -173,7 +173,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
 
  <section class="panel" style="margin-top:12px" id="advancedPanel">
   <h2>Advanced Lab · validazione + portafoglio simulato</h2>
-  <div class="backtest-note">Analisi aggregate delle simulazioni, stress test dei costi e confronto di un portafoglio virtuale diversificato con ribilanciamento mensile. Nessuna operazione reale.</div>
+  <div class="backtest-note">Diagnostica del portafoglio simulato: attribuzione per asset, stress test con costi normali, doppi e tripli e finestre temporali consecutive non sovrapposte. Nessuna operazione reale; i risultati negativi restano visibili.</div>
   <div class="bt-toolbar"><button id="portfolioRun" class="secondary">Simula portafoglio diversificato</button><span id="portfolioStatus" class="muted">Esegui prima l'analisi completa per le statistiche delle strategie.</span></div>
   <div class="bt-summary" id="portfolioSummary" hidden>
    <div class="backtest-stat"><div class="k">Valore finale virtuale</div><div class="v" id="portfolioFinal">—</div></div>
@@ -181,6 +181,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <div class="backtest-stat"><div class="k">Drawdown massimo</div><div class="v" id="portfolioDD">—</div></div>
   </div>
   <div id="portfolioDetails" class="backtest-note"></div>
+  <div id="portfolioDiagnostics" class="bt-table"></div>
   <div class="bt-toolbar" style="margin-top:10px"><button id="quantAuditRun" class="secondary">Esegui audit quantitativo</button><span class="muted">Controlli deterministici sulle formule e sui risultati generati.</span></div>
   <div id="quantAuditResult" class="backtest-note" aria-live="polite">Audit non ancora eseguito.</div>
   <div id="robustnessReport" class="bt-table"></div>
@@ -189,7 +190,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.9.3 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.9.4 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -618,6 +619,38 @@ function calculatePortfolioMetrics(maps,common,fee=FEE,slip=SLIPPAGE,initial=100
  feesPaid+=pre-finalValue;maxDD=Math.max(maxDD,(peak-finalValue)/peak);holdMaxDD=Math.max(holdMaxDD,(holdPeak-holdFinal)/holdPeak);
  return {initial,finalValue,returnPct:(finalValue/initial-1)*100,drawdownPct:maxDD*100,holdFinal,holdReturnPct:(holdFinal/initial-1)*100,holdDrawdownPct:holdMaxDD*100,feesPaid,trades,observations:common.length,assets:n,preLiquidation:pre,holdPreLiquidation:holdPre};
 }
+
+function renderPortfolioDiagnostics(maps,common){
+ const root=document.getElementById('portfolioDiagnostics');
+ if(!root||!Array.isArray(maps)||!Array.isArray(common)||common.length<60){if(root)root.textContent='Campione insufficiente per la diagnostica.';return;}
+ const scenarios=[{label:'Costi normali',factor:1},{label:'Costi ×2',factor:2},{label:'Costi ×3',factor:3}];
+ const stress=scenarios.map(x=>({label:x.label,result:calculatePortfolioMetrics(maps,common,FEE*x.factor,SLIPPAGE*x.factor,1000)}));
+ const n=maps.length,allocation=1000/n,lastDate=common[common.length-1];
+ const attribution=maps.map((m,i)=>{
+  const firstPrice=m.get(common[0]),lastPrice=m.get(lastDate);
+  const spend=allocation/(1+FEE),afterSlip=spend/(1+SLIPPAGE),qty=afterSlip/firstPrice;
+  const final=qty*lastPrice*(1-SLIPPAGE)*(1-FEE);
+  return {asset:ASSETS[i].symbol,final,contribution:final-allocation,returnPct:(final/allocation-1)*100};
+ });
+ const sumContribution=attribution.reduce((a,x)=>a+x.contribution,0);
+ const totalHold=stress[0].result.holdFinal;
+ const attributionDiff=sumContribution-(totalHold-1000);
+ const chunks=[];const chunkSize=Math.floor(common.length/4);let start=0;
+ for(let k=0;k<4;k++){
+  const end=k===3?common.length:start+chunkSize;
+  const dates=common.slice(start,end);
+  if(dates.length>=60){
+   try{const p=calculatePortfolioMetrics(maps.map(m=>new Map(dates.map(d=>[d,m.get(d)]))),dates,FEE,SLIPPAGE,1000);chunks.push({label:'Periodo '+(k+1),start:dates[0],end:dates[dates.length-1],days:dates.length,reb:p.returnPct,hold:p.holdReturnPct,dd:p.drawdownPct});}
+   catch(e){chunks.push({label:'Periodo '+(k+1),start:dates[0],end:dates[dates.length-1],days:dates.length,error:e.message||String(e)});}
+  }
+  start=end;
+ }
+ const pct=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+ root.innerHTML='<h3 style="font-size:14px;margin:14px 0 6px">Stress test del portafoglio</h3><div class="backtest-note">Stesso storico e stessa regola di ribilanciamento; cambiano soltanto commissioni e slippage. Non sono previsioni.</div><table><thead><tr><th>Scenario</th><th>Rendimento netto</th><th>Drawdown</th><th>Costi stimati</th></tr></thead><tbody>'+stress.map(x=>'<tr><td>'+x.label+'</td><td class="'+(x.result.returnPct>=0?'positive':'negative')+'">'+pct(x.result.returnPct)+'</td><td>-'+x.result.drawdownPct.toFixed(2)+'%</td><td>'+eur(x.result.feesPaid)+'</td></tr>').join('')+'</tbody></table>'+
+ '<h3 style="font-size:14px;margin:16px 0 6px">Contributo dei singoli asset</h3><div class="backtest-note">Attribuzione del benchmark equiponderato buy-and-hold, prima di qualsiasi ribilanciamento: mostra quanto ciascun asset ha aggiunto o sottratto al risultato totale nello stesso periodo.</div><table><thead><tr><th>Asset</th><th>Valore finale</th><th>Contributo al P/L</th><th>Rendimento asset</th></tr></thead><tbody>'+attribution.sort((a,b)=>a.contribution-b.contribution).map(x=>'<tr><td><b>'+x.asset+'</b></td><td>'+eur(x.final)+'</td><td class="'+(x.contribution>=0?'positive':'negative')+'">'+(x.contribution>=0?'+':'')+eur(x.contribution)+'</td><td class="'+(x.returnPct>=0?'positive':'negative')+'">'+pct(x.returnPct)+'</td></tr>').join('')+'</tbody></table><div class="backtest-note">Controllo di riconciliazione attribuzione: '+(Math.abs(attributionDiff)<0.02?'OK':'ATTENZIONE')+' · scarto '+eur(attributionDiff)+'. La somma dei contributi deve corrispondere al P/L del benchmark, salvo arrotondamenti.</div>'+
+ '<h3 style="font-size:14px;margin:16px 0 6px">Finestre temporali consecutive</h3><div class="backtest-note">Lo storico è diviso in segmenti cronologici consecutivi, senza sovrapposizione. Ogni segmento riparte da 1.000 € virtuali: i risultati non sono concatenati e non rappresentano un portafoglio continuo.</div><table><thead><tr><th>Finestra</th><th>Date</th><th>Osservazioni</th><th>Ribilanciato</th><th>Buy &amp; hold</th><th>Drawdown</th></tr></thead><tbody>'+chunks.map(x=>'<tr><td>'+x.label+'</td><td>'+x.start+' – '+x.end+'</td><td>'+x.days+'</td><td class="'+(x.error?'':x.reb>=0?'positive':'negative')+'">'+(x.error?'N/D':pct(x.reb))+'</td><td class="'+(x.error?'':x.hold>=0?'positive':'negative')+'">'+(x.error?'N/D':pct(x.hold))+'</td><td>'+(x.error?'N/D':'-'+x.dd.toFixed(2)+'%')+'</td></tr>').join('')+'</tbody></table><div class="backtest-note">Queste finestre servono a mostrare in quali segmenti storici si sono concentrate le perdite o gli eventuali risultati positivi. Non selezionare una finestra vincente come strategia: i segmenti sono pochi e il mercato futuro può essere diverso.</div>';
+}
+
 async function runDiversifiedPortfolio(){
  const btn=document.getElementById('portfolioRun'),status=document.getElementById('portfolioStatus'),summary=document.getElementById('portfolioSummary'),details=document.getElementById('portfolioDetails');
  btn.disabled=true;btn.textContent='Simulazione in corso…';summary.hidden=true;details.textContent='';
@@ -626,6 +659,7 @@ async function runDiversifiedPortfolio(){
   for(let i=0;i<ASSETS.length;i++){status.textContent='Caricamento storico portafoglio '+(i+1)+'/'+ASSETS.length+'…';const series=await getHistory(ASSETS[i].id);loaded.push(series);await wait(250);}
   const maps=loaded.map(series=>new Map(series.map(p=>[p.date,p.price]))),common=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d))).sort();
   const p=calculatePortfolioMetrics(maps,common,FEE,SLIPPAGE,1000);lastPortfolioAudit=p;
+  renderPortfolioDiagnostics(maps,common);
   document.getElementById('portfolioFinal').textContent=eur(p.finalValue);document.getElementById('portfolioReturn').textContent=(p.returnPct>=0?'+':'')+p.returnPct.toFixed(2)+'%';document.getElementById('portfolioReturn').className='v '+(p.returnPct>=0?'positive':'negative');document.getElementById('portfolioDD').textContent='-'+p.drawdownPct.toFixed(2)+'%';summary.hidden=false;
   details.textContent='Portafoglio equiponderato su '+p.assets+' asset, ribilanciato mensilmente. Periodo comune: '+common[0]+' – '+common[common.length-1]+' ('+p.observations+' rilevazioni giornaliere). Capitale iniziale: '+eur(p.initial)+'. Buy-and-hold equiponderato senza ribilanciamento: '+p.holdReturnPct.toFixed(2)+'%, drawdown massimo -'+p.holdDrawdownPct.toFixed(2)+'%. Ribilanciato: '+p.returnPct.toFixed(2)+'%, drawdown massimo -'+p.drawdownPct.toFixed(2)+'%. Commissioni e slippage inclusi; costi stimati: '+eur(p.feesPaid)+'. Movimenti simulati: '+p.trades+'. Il modello non include imposte, spread variabili o vincoli di liquidità reali.';
   status.textContent='Simulazione completata. Risultato storico, non previsione.';
