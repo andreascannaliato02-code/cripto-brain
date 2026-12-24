@@ -121,6 +121,50 @@ tr:hover td{background:#ffffff06}
 @media(max-width:700px){main{padding:14px 12px 105px}.top{align-items:flex-start}.app-nav{margin:0 -12px 12px;padding:9px 12px}.app-nav button{padding:9px 12px}.panel{padding:15px;border-radius:16px}.card{padding:14px;border-radius:16px}.assistant-drawer{right:8px;bottom:86px;width:calc(100vw - 16px);height:min(680px,calc(100dvh - 104px));border-radius:20px}.assistant-launch{right:13px;bottom:13px}.assistant-voicebar{gap:6px}.assistant-voicebar label{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+
+/* CRYPTO BRAIN v2.0.2 · app shell and dedicated pages */
+:root{--sidebar-w:252px}
+body{min-height:100vh}
+main{max-width:none;width:auto;margin-left:var(--sidebar-w);padding:24px clamp(18px,3vw,42px) 100px}
+.app-nav{position:fixed;z-index:80;left:0;top:0;bottom:0;width:var(--sidebar-w);height:100dvh;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;padding:24px 15px 20px;margin:0;background:linear-gradient(180deg,#0d192a 0%,#091321 100%);border-right:1px solid #2a405b;border-bottom:0;box-shadow:12px 0 42px #0003}
+.app-nav:before{content:"CRYPTO BRAIN";display:block;color:#eaf6ff;font-size:15px;font-weight:800;letter-spacing:.14em;padding:12px 12px 4px}
+.app-nav:after{content:"INTELLIGENT WORKSPACE";display:block;order:99;color:#7188a4;font-size:9px;letter-spacing:.16em;padding:18px 12px 0;margin-top:auto}
+.app-nav button{width:100%;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:12px;min-height:45px;padding:11px 13px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aebfd3;font-size:13px;font-weight:600;box-shadow:none}
+.app-nav button:hover{background:#172a40;border-color:#2b4662;transform:none;color:#f4f9ff}
+.app-nav button.active{background:linear-gradient(100deg,#214d68,#27365e);border-color:#4c819a;color:#fff;box-shadow:inset 3px 0 #80e2ec,0 6px 18px #0002}
+.top{margin-bottom:20px}
+.grid{margin:18px 0 22px}
+.layout{display:block;margin:0}
+.layout>.panel{margin:0 0 16px}
+.panel[id]{display:none;margin:0 0 16px!important;animation:pageIn .22s ease both}
+.panel[id].page-active{display:block}
+#homeTop{scroll-margin-top:15px}
+body[data-page="homeTop"] .grid{display:grid}
+body[data-page="homeTop"] .notice:first-of-type{display:block}
+body:not([data-page="homeTop"]) .grid{display:none}
+body:not([data-page="homeTop"]) .notice:first-of-type{display:none}
+#riskPanel{display:none}
+#riskPanel.page-active{display:block}
+.layout:has(#marketPanel.page-active),.layout:has(#tradePanel.page-active){display:block}
+.layout:not(:has(.page-active)){display:none}
+.layout>.panel.page-active{display:block}
+.footer{margin-top:24px}
+#sidebarToggle{display:none}
+#sidebarScrim{display:none}
+@keyframes pageIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:850px){
+ :root{--sidebar-w:0px}
+ main{margin-left:0;padding:16px 14px 100px}
+ .app-nav{width:min(290px,84vw);transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 55px #0009;padding-top:74px}
+ body.sidebar-open .app-nav{transform:translateX(0)}
+ #sidebarToggle{display:flex;position:fixed;z-index:91;top:13px;left:13px;width:43px;height:43px;align-items:center;justify-content:center;border-radius:13px;background:#172b42;border:1px solid #47627f;color:#eaf7ff;font-size:20px;box-shadow:0 6px 20px #0005}
+ #sidebarScrim{position:fixed;z-index:79;inset:0;background:#020711a8;backdrop-filter:blur(3px)}
+ body.sidebar-open #sidebarScrim{display:block}
+ .top{padding-left:52px;min-height:57px}
+ .app-nav:before{position:absolute;top:18px;left:18px}
+}
+@media(min-width:851px){#sidebarScrim{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -129,8 +173,9 @@ tr:hover td{background:#ffffff06}
   <div class="brand-mark"><div class="brand-orb">✧</div><div><h1>CRYPTO BRAIN</h1><div class="sub">Intelligent workspace · paper portfolio</div></div></div>
   <div class="pill" id="connection">● Inizializzazione dati…</div>
  </div>
- <nav class="app-nav" aria-label="Navigazione principale"><button class="active" data-target="homeTop">⌂ Panoramica</button><button data-target="marketPanel">◈ Mercati</button><button data-target="tradePanel">⇄ Simulatore</button><button data-target="positionsPanel">▣ Portafoglio</button><button data-target="intelligencePanel">⌁ Analisi</button><button data-target="backtestPanel">◫ Backtest</button><button data-target="advancedPanel">⚗ Advanced Lab</button><button data-target="academyPanel">⌘ Academy</button><button data-target="historyPanel">◷ Cronologia</button></nav>
- <div class="notice">Ambiente esclusivamente simulato. I punteggi sono indicatori sperimentali, non previsioni e non eliminano il rischio. Nessun ordine viene inviato a un exchange.</div>
+ <button id="sidebarToggle" type="button" aria-label="Apri menu" aria-expanded="false">☰</button><div id="sidebarScrim"></div>
+ <nav class="app-nav" aria-label="Navigazione principale"><button class="active" data-target="homeTop">⌂ Panoramica</button><button data-target="marketPanel">◈ Mercati</button><button data-target="tradePanel">⇄ Simulatore</button><button data-target="positionsPanel">▣ Portafoglio</button><button data-target="intelligencePanel">⌁ Analisi</button><button data-target="backtestPanel">◫ Backtest</button><button data-target="advancedPanel">⚗ Advanced Lab</button><button data-target="academyPanel">⌘ Academy</button><button data-target="historyPanel">◷ Cronologia</button><button data-target="riskPanel">◎ Risk Engine</button></nav>
+ <div class="notice" id="mainNotice">Ambiente esclusivamente simulato. I punteggi sono indicatori sperimentali, non previsioni e non eliminano il rischio. Nessun ordine viene inviato a un exchange.</div>
  <section class="grid">
   <div class="card"><div class="k">Valore portafoglio</div><div class="v" id="equity">—</div><small id="equityNote">Liquidità + posizioni</small></div>
   <div class="card"><div class="k">Liquidità virtuale</div><div class="v" id="cash">—</div><small>Disponibile per simulazioni</small></div>
@@ -160,7 +205,7 @@ tr:hover td{background:#ffffff06}
   <h2>Portafoglio virtuale</h2>
   <div class="tablewrap"><table><thead><tr><th>Asset</th><th>Quantità</th><th>Costo residuo</th><th>Valore attuale</th><th>P/L non realizzato</th></tr></thead><tbody id="positions"><tr><td colspan="5">Nessuna posizione aperta.</td></tr></tbody></table></div>
  </section>
- <section class="panel" style="margin-top:12px">
+ <section class="panel" style="margin-top:12px" id="riskPanel">
   <h2>Risk Engine — spiegazione</h2>
   <div id="riskDetails" class="muted">In attesa dei dati di mercato.</div>
  </section>
@@ -853,8 +898,25 @@ render();refresh();setInterval(refresh,REFRESH_MS);
 
 (function(){
  const nav=[...document.querySelectorAll('.app-nav [data-target]')];
- function go(id){const el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'start'});nav.forEach(b=>b.classList.toggle('active',b.dataset.target===id));}
+ const pageIds=['marketPanel','tradePanel','positionsPanel','intelligencePanel','backtestPanel','advancedPanel','academyPanel','historyPanel','riskPanel'];
+ const layout=document.querySelector('.layout'),dashboardGrid=document.querySelector('main>.grid'),homeNotice=document.querySelector('main>.notice');
+ function go(id){
+  const home=id==='homeTop',known=home||pageIds.includes(id);if(!known)return;
+  document.body.dataset.page=id;
+  pageIds.forEach(pid=>{const el=document.getElementById(pid);if(el)el.classList.toggle('page-active',pid===id);});
+  if(layout)layout.style.display=(id==='marketPanel'||id==='tradePanel')?'block':'none';
+  if(dashboardGrid)dashboardGrid.style.display=home?'grid':'none';
+  if(homeNotice)homeNotice.style.display=home?'block':'none';
+  nav.forEach(b=>b.classList.toggle('active',b.dataset.target===id));
+  document.body.classList.remove('sidebar-open');
+  const toggle=document.getElementById('sidebarToggle');if(toggle)toggle.setAttribute('aria-expanded','false');
+  window.scrollTo({top:0,behavior:'smooth'});
+ }
  nav.forEach(b=>b.addEventListener('click',()=>go(b.dataset.target)));
+ const sidebarToggle=document.getElementById('sidebarToggle'),scrim=document.getElementById('sidebarScrim');
+ if(sidebarToggle)sidebarToggle.addEventListener('click',()=>{const open=document.body.classList.toggle('sidebar-open');sidebarToggle.setAttribute('aria-expanded',String(open));});
+ if(scrim)scrim.addEventListener('click',()=>{document.body.classList.remove('sidebar-open');if(sidebarToggle)sidebarToggle.setAttribute('aria-expanded','false');});
+ go('homeTop');
  const drawer=document.getElementById('assistantDrawer'),msgs=document.getElementById('assistantMessages'),input=document.getElementById('assistantText'),mode=document.getElementById('assistantMode');
  const voiceSelect=document.getElementById('assistantVoice'),speakToggle=document.getElementById('assistantSpeak'),mic=document.getElementById('assistantMic');
  document.getElementById('assistantToggle').onclick=()=>{drawer.classList.toggle('open');if(drawer.classList.contains('open'))input.focus();};
@@ -888,6 +950,7 @@ render();refresh();setInterval(refresh,REFRESH_MS);
  }
  const sectionMap=[
   {keys:['portafoglio','posizioni'],id:'positionsPanel',name:'Portafoglio'},
+  {keys:['risk engine','rischio'],id:'riskPanel',name:'Risk Engine'},
   {keys:['mercato','mercati','prezzi'],id:'marketPanel',name:'Mercati'},
   {keys:['simulatore','simulazione operazione','operazioni'],id:'tradePanel',name:'Simulatore'},
   {keys:['analisi','analista','grafico'],id:'intelligencePanel',name:'Analisi'},
