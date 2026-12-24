@@ -392,7 +392,7 @@ async function getHistory(id){
     }
    }catch(error){
     lastError=error&&error.name==='AbortError'?'Timeout durante download dati':(error.message||'Errore di rete');
-    if(error.message==='Formato storico non valido'||(/^HTTP 4\\d\\d/.test(error.message||'')&&!/^HTTP 429/.test(error.message||'')))throw error;
+    if(error.message==='Formato storico non valido'||(error.message.startsWith('HTTP 4')&&!error.message.startsWith('HTTP 429')))throw error;
    }finally{clearTimeout(timeout);}
    if(attempt===3)throw new Error(lastError+' dopo 4 tentativi');
    await wait(Math.min(20000,5000*Math.pow(2,attempt)));
@@ -564,18 +564,18 @@ async function runBacktest(){
   }
  }
  lastBacktestResults=results.slice();
- results.sort((a,b)=>b.oos.returnPct-a.oos.returnPct);
+ results.sort((a,b)=>(b.oos.trades>0?1:0)-(a.oos.trades>0?1:0)||b.oos.returnPct-a.oos.returnPct);
  renderRobustnessReport();
  const fmt=v=>`${v>=0?'+':''}${v.toFixed(2)}%`;
  document.getElementById('btRows').innerHTML=results.map((r,i)=>`<tr><td>${i+1}</td><td><b>${r.asset.symbol}</b></td><td>${r.days} giorni</td><td>${r.strategy.name}</td><td class="${r.strategyReturn>=0?'positive':'negative'}"><b>${fmt(r.strategyReturn)}</b></td><td class="${r.holdReturn>=0?'positive':'negative'}">${fmt(r.holdReturn)}</td><td class="negative">-${r.drawdown.toFixed(2)}%</td><td>${r.trades}${r.trades===0?' · nessuna':''}</td><td class="${r.oos.returnPct>=0?'positive':'negative'}"><b>${fmt(r.oos.returnPct)}</b>${r.oos.trades===0?' · nessuna operazione':''}</td><td class="${r.oos.benchmarkReturn>=0?'positive':'negative'}">${fmt(r.oos.benchmarkReturn)}</td><td class="negative">-${r.oos.drawdown.toFixed(2)}%</td><td class="${r.wf&&r.wf.returnPct>=0?'positive':r.wf?'negative':''}"><b>${r.wf?fmt(r.wf.returnPct):'—'}</b></td><td>${r.wf?`${r.wf.positiveFolds}/${r.wf.totalFolds}`:'—'}</td><td>${r.wf?r.wf.selectedStrategies.join(' → '):'—'}</td><td class="${r.wf?'negative':''}">${r.wf?'-'+r.wf.drawdown.toFixed(2)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="15">Nessun test completato.</td></tr>';
  if(results.length){
-  const best=[...results].sort((a,b)=>b.strategyReturn-a.strategyReturn)[0],positive=results.filter(r=>r.strategyReturn>0).length;
-  document.getElementById('btBest').textContent=`${best.asset.symbol} · ${best.days}g · ${fmt(best.strategyReturn)}`;
-  document.getElementById('btPositive').textContent=`${positive}/${results.length}`;
+  const activeHistorical=results.filter(r=>r.trades>0),best=activeHistorical.length?[...activeHistorical].sort((a,b)=>b.strategyReturn-a.strategyReturn)[0]:null,positive=activeHistorical.filter(r=>r.strategyReturn>0).length;
+  document.getElementById('btBest').textContent=best?`${best.asset.symbol} · ${best.days}g · ${fmt(best.strategyReturn)}`:'Nessuna operazione';
+  document.getElementById('btPositive').textContent=`${positive}/${activeHistorical.length}`;
   document.getElementById('btDone').textContent=`${results.length}/${jobs.length}`;
   summary.hidden=false;table.hidden=false;
-  const oosPositive=results.filter(r=>r.oos.returnPct>0).length,oosBest=results[0],wfResults=results.filter(r=>r.wf),wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length,stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];
-  extra.textContent=`Classifica ordinata per rendimento OOS. Test OOS positivi: ${oosPositive}/${results.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile (almeno 2 blocchi positivi): '+stable.asset.symbol+' · '+stable.days+'g · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi; strategie selezionate: '+stable.wf.selectedStrategies.join(' → ')+').':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico: ${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
+  const activeOOS=results.filter(r=>r.oos.trades>0),oosPositive=activeOOS.filter(r=>r.oos.returnPct>0).length,oosBest=activeOOS[0]||null,wfResults=results.filter(r=>r.wf),wfPositive=wfResults.filter(r=>r.wf.returnPct>0).length,stable=wfResults.filter(r=>r.wf.positiveFolds>=2).sort((a,b)=>b.wf.returnPct-a.wf.returnPct)[0];
+  extra.textContent=`Classifica: test con almeno un'operazione OOS prima, poi gli altri. Test OOS positivi attivi: ${oosPositive}/${activeOOS.length}; test senza operazioni OOS: ${results.length-activeOOS.length}. Test walk-forward disponibili: ${wfResults.length}; positivi: ${wfPositive}/${wfResults.length}. Migliore OOS: ${oosBest.asset.symbol} · ${oosBest.days}g · ${oosBest.strategy.name} · ${fmt(oosBest.oos.returnPct)}; benchmark OOS ${fmt(oosBest.oos.benchmarkReturn)}; periodo ${oosBest.oos.splitDate} – ${oosBest.oos.endDate}. ${stable?'Migliore WF stabile (almeno 2 blocchi positivi): '+stable.asset.symbol+' · '+stable.days+'g · '+fmt(stable.wf.returnPct)+' ('+stable.wf.positiveFolds+'/'+stable.wf.totalFolds+' blocchi positivi; strategie selezionate: '+stable.wf.selectedStrategies.join(' → ')+').':'Nessun test WF con almeno due blocchi positivi.'} Miglior risultato storico con operazioni: ${best?`${best.asset.name}, ${best.days} giorni · ${best.strategy.name} · ${fmt(best.strategyReturn)}; valore finale ${eur(best.finalValue)}`:'nessun test ha generato operazioni'}. I risultati restano esplorativi: i periodi si sovrappongono e non garantiscono prestazioni future.`;
  }
  if(finalErrors.length){status.className='notice warn';status.textContent=`Analisi terminata: ${results.length}/${jobs.length} test completati anche dopo il secondo tentativo; ${finalErrors.length} ancora non disponibili. Dettagli: ${finalErrors.join(' · ')}`;}
  else{status.className='notice';status.textContent=`Analisi completata: tutti i ${results.length} test sono riusciti${failedJobs.length?' dopo un secondo tentativo automatico':''}. La classifica mostra soltanto performance passate.`;}
