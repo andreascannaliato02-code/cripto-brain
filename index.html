@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v1.9.2</title>
+<title>CRYPTO BRAIN — Paper Portfolio v1.9.3</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -99,7 +99,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.9.2</h2>
+  <h2>Validazione comparativa strategie · v1.9.3</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Include test OOS, walk-forward, stress test dei costi e analisi di portafoglio simulato. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
@@ -112,7 +112,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.9.2: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.9.3: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
  </section>
 
  <section class="panel" style="margin-top:12px" id="intelligencePanel">
@@ -189,7 +189,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.9.2 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.9.3 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -595,75 +595,42 @@ function renderRobustnessReport(){
  const pct=v=>v===null?'N/D':v.toFixed(2)+'%';
  root.innerHTML='<h3 style="font-size:14px;margin:12px 0 6px">Robustezza per strategia</h3><div class="backtest-note">Le medie OOS e stress sono calcolate solo sui test con almeno un’operazione. I test senza operazioni sono conteggiati separatamente.</div><table><thead><tr><th>Strategia</th><th>Test</th><th>OOS attivi</th><th>OOS medio attivi</th><th>OOS positivi / attivi</th><th>Stress attivi</th><th>Storico medio costi ×2</th></tr></thead><tbody>'+strategies.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+s.n+'</td><td>'+s.active+'</td><td class="'+(s.oos===null?'':s.oos>=0?'positive':'negative')+'">'+pct(s.oos)+'</td><td>'+s.oosPositive+'/'+s.active+'</td><td>'+s.stressActive+'</td><td class="'+(s.stress===null?'':s.stress>=0?'positive':'negative')+'">'+pct(s.stress)+'</td></tr>').join('')+'</tbody></table><h3 style="font-size:14px;margin:16px 0 6px">Robustezza per asset</h3><table><thead><tr><th>Asset</th><th>Test</th><th>OOS attivi</th><th>OOS medio attivi</th><th>OOS positivi / attivi</th></tr></thead><tbody>'+assets.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+a.n+'</td><td>'+a.active+'</td><td class="'+(a.oos===null?'':a.oos>=0?'positive':'negative')+'">'+pct(a.oos)+'</td><td>'+a.oosPositive+'/'+a.active+'</td></tr>').join('')+'</tbody></table><div class="backtest-note">Stress test: ricalcolo storico con commissione e slippage raddoppiati. Le percentuali aggregate descrivono questo campione, non probabilità di successo. I test su asset e finestre correlate o sovrapposte non sono osservazioni indipendenti; la classifica OOS è esplorativa e la selezione del migliore dopo aver visto i risultati introduce rischio di selezione.</div>';
 }
+function calculatePortfolioMetrics(maps,common,fee=FEE,slip=SLIPPAGE,initial=1000){
+ if(!Array.isArray(maps)||maps.length<2||!Array.isArray(common)||common.length<60)throw new Error('Campione portafoglio insufficiente.');
+ if(new Set(common).size!==common.length||common.some((d,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||(i>0&&d<=common[i-1])))throw new Error('Date non univoche o non ordinate.');
+ if(maps.some(m=>!(m instanceof Map)||common.some(d=>!Number.isFinite(m.get(d))||m.get(d)<=0)))throw new Error('Prezzi non validi nel periodo comune.');
+ if(!Number.isFinite(fee)||fee<0||fee>=1||!Number.isFinite(slip)||slip<0||slip>=1||!Number.isFinite(initial)||initial<=0)throw new Error('Parametri economici non validi.');
+ const n=maps.length,units=Array(n).fill(0),first=common[0],allocation=initial/n;let cash=0,feesPaid=0,trades=0;
+ for(let j=0;j<n;j++){const spend=allocation/(1+fee),price=maps[j].get(first);feesPaid+=allocation-spend;units[j]=spend/(1+slip)/price;feesPaid+=spend-spend/(1+slip);trades++;}
+ const holdUnits=units.slice();let peak=initial,maxDD=0,holdPeak=initial,holdMaxDD=0,lastMonth=first.slice(0,7);
+ for(let i=0;i<common.length;i++){
+  const date=common[i],prices=maps.map(m=>m.get(date));
+  if(i>0&&date.slice(0,7)!==lastMonth){
+   const equity=cash+units.reduce((s,q,j)=>s+q*prices[j],0),target=equity/n;
+   for(let j=0;j<n;j++){const current=units[j]*prices[j];if(current>target){const qty=(current-target)/prices[j],gross=qty*prices[j]*(1-slip),net=gross*(1-fee);units[j]-=qty;cash+=net;feesPaid+=qty*prices[j]-net;trades++;}}
+   for(let j=0;j<n;j++){const current=units[j]*prices[j];if(current<target&&cash>1e-8){const spend=Math.min(cash,(target-current)*(1+fee)),net=spend/(1+fee),qty=net/(1+slip)/prices[j];units[j]+=qty;cash-=spend;feesPaid+=spend-net+net-net/(1+slip);trades++;}}
+   lastMonth=date.slice(0,7);
+  }
+  const value=cash+units.reduce((s,q,j)=>s+q*prices[j],0);if(value>peak)peak=value;maxDD=Math.max(maxDD,peak>0?(peak-value)/peak:0);
+  const hv=holdUnits.reduce((s,q,j)=>s+q*prices[j],0);if(hv>holdPeak)holdPeak=hv;holdMaxDD=Math.max(holdMaxDD,holdPeak>0?(holdPeak-hv)/holdPeak:0);
+ }
+ const end=maps.map(m=>m.get(common[common.length-1])),pre=cash+units.reduce((s,q,j)=>s+q*end[j],0),finalValue=cash+units.reduce((s,q,j)=>s+q*end[j]*(1-slip)*(1-fee),0),holdPre=holdUnits.reduce((s,q,j)=>s+q*end[j],0),holdFinal=holdUnits.reduce((s,q,j)=>s+q*end[j]*(1-slip)*(1-fee),0);
+ feesPaid+=pre-finalValue;maxDD=Math.max(maxDD,(peak-finalValue)/peak);holdMaxDD=Math.max(holdMaxDD,(holdPeak-holdFinal)/holdPeak);
+ return {initial,finalValue,returnPct:(finalValue/initial-1)*100,drawdownPct:maxDD*100,holdFinal,holdReturnPct:(holdFinal/initial-1)*100,holdDrawdownPct:holdMaxDD*100,feesPaid,trades,observations:common.length,assets:n,preLiquidation:pre,holdPreLiquidation:holdPre};
+}
 async function runDiversifiedPortfolio(){
  const btn=document.getElementById('portfolioRun'),status=document.getElementById('portfolioStatus'),summary=document.getElementById('portfolioSummary'),details=document.getElementById('portfolioDetails');
  btn.disabled=true;btn.textContent='Simulazione in corso…';summary.hidden=true;details.textContent='';
  try{
   const loaded=[];
-  for(let i=0;i<ASSETS.length;i++){
-   status.textContent='Caricamento storico portafoglio '+(i+1)+'/'+ASSETS.length+'…';
-   const series=await getHistory(ASSETS[i].id);loaded.push({asset:ASSETS[i],series});
-   await wait(250);
-  }
-  const maps=loaded.map(x=>new Map(x.series.map(p=>[p.date,p.price])));
-  const common=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d))).sort();
-  if(common.length<60)throw new Error('Date comuni insufficienti tra gli asset.');
-  if(new Set(common).size!==common.length||common.some((d,i)=>i>0&&d<=common[i-1]))throw new Error('Le date comuni non sono univoche e ordinate.');
-  if(maps.some(m=>common.some(d=>!Number.isFinite(m.get(d))||m.get(d)<=0)))throw new Error('Prezzi non validi nel periodo comune.');
-  const n=loaded.length,fee=FEE,slip=SLIPPAGE,units=Array(n).fill(0);
-  let cash=0,feesPaid=0,trades=0;
-  const first=common[0],initial=1000,allocation=initial/n;
-  for(let j=0;j<n;j++){const price=maps[j].get(first),spend=allocation/(1+fee);feesPaid+=allocation-spend;units[j]=spend/(1+slip)/price;feesPaid+=spend-spend/(1+slip);trades++;}
-  const holdUnits=units.slice();
-  let peak=initial,maxDD=0,holdPeak=initial,holdMaxDD=0,lastMonth=first.slice(0,7),finalValue=initial,holdFinal=initial;
-  for(let i=0;i<common.length;i++){
-   const date=common[i],prices=maps.map(m=>m.get(date));
-   if(i>0&&date.slice(0,7)!==lastMonth){
-    const equity=cash+units.reduce((s,q,j)=>s+q*prices[j],0),target=equity/n;
-    // Prima vendi tutti gli asset sovrappesati, poi acquista quelli sottopesati.
-    // In questo modo l'ordine dell'array ASSETS non blocca gli acquisti iniziali.
-    for(let j=0;j<n;j++){
-     const current=units[j]*prices[j];
-     if(current>target){
-      const qty=(current-target)/prices[j],gross=qty*prices[j]*(1-slip),feePaid=gross*fee,net=gross-feePaid;
-      units[j]-=qty;cash+=net;feesPaid+=gross-net+qty*prices[j]*slip;trades++;
-     }
-    }
-    for(let j=0;j<n;j++){
-     const current=units[j]*prices[j];
-     if(current<target&&cash>1e-8){
-      const desired=target-current,spend=Math.min(cash,desired*(1+fee));
-      const net=spend/(1+fee),qty=net/(1+slip)/prices[j];
-      units[j]+=qty;cash-=spend;feesPaid+=spend-net+net-net/(1+slip);trades++;
-     }
-    }
-    lastMonth=date.slice(0,7);
-   }
-   const value=cash+units.reduce((s,q,j)=>s+q*prices[j],0);finalValue=value;
-   if(value>peak)peak=value;const dd=peak>0?(peak-value)/peak:0;if(dd>maxDD)maxDD=dd;
-   const holdValue=holdUnits.reduce((s,q,j)=>s+q*prices[j],0);holdFinal=holdValue;
-   if(holdValue>holdPeak)holdPeak=holdValue;const holdDD=holdPeak>0?(holdPeak-holdValue)/holdPeak:0;if(holdDD>holdMaxDD)holdMaxDD=holdDD;
-  }
-  const endPrices=maps.map(m=>m.get(common[common.length-1]));
-  const liquidatedValue=cash+units.reduce((s,q,j)=>s+q*endPrices[j]*(1-slip)*(1-fee),0);
-  const holdLiquidated=holdUnits.reduce((s,q,j)=>s+q*endPrices[j]*(1-slip)*(1-fee),0);
-  feesPaid+=units.reduce((s,q,j)=>s+q*endPrices[j]*(slip+(1-slip)*fee),0);
-  const finalDD=peak>0?(peak-liquidatedValue)/peak:0;if(finalDD>maxDD)maxDD=finalDD;
-  const holdFinalDD=holdPeak>0?(holdPeak-holdLiquidated)/holdPeak:0;if(holdFinalDD>holdMaxDD)holdMaxDD=holdFinalDD;
-  finalValue=liquidatedValue;holdFinal=holdLiquidated;
-  const pct=(finalValue/initial-1)*100;
-  lastPortfolioAudit={initial,finalValue,returnPct:pct,drawdownPct:maxDD*100,holdFinal,feesPaid,trades,observations:common.length,assets:n};
-  document.getElementById('portfolioFinal').textContent=eur(finalValue);
-  document.getElementById('portfolioReturn').textContent=(pct>=0?'+':'')+pct.toFixed(2)+'%';
-  document.getElementById('portfolioReturn').className='v '+(pct>=0?'positive':'negative');
-  document.getElementById('portfolioDD').textContent='-'+(maxDD*100).toFixed(2)+'%';
-  summary.hidden=false;
-  details.textContent='Portafoglio equiponderato su '+n+' asset, ribilanciato mensilmente. Periodo comune: '+first+' – '+common[common.length-1]+' ('+common.length+' rilevazioni giornaliere). Capitale iniziale: 1.000 €. Confronto buy-and-hold equiponderato senza ribilanciamento: '+(holdFinal/initial*100-100).toFixed(2)+'%, drawdown massimo -'+(holdMaxDD*100).toFixed(2)+'%. Ribilanciato: '+pct.toFixed(2)+'%, drawdown massimo -'+(maxDD*100).toFixed(2)+'%. Commissioni e slippage inclusi; costi stimati complessivi: '+eur(feesPaid)+'. Operazioni simulate: '+trades+'. Il modello non include imposte, spread variabili o vincoli di liquidità reali.';
+  for(let i=0;i<ASSETS.length;i++){status.textContent='Caricamento storico portafoglio '+(i+1)+'/'+ASSETS.length+'…';const series=await getHistory(ASSETS[i].id);loaded.push(series);await wait(250);}
+  const maps=loaded.map(series=>new Map(series.map(p=>[p.date,p.price]))),common=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d))).sort();
+  const p=calculatePortfolioMetrics(maps,common,FEE,SLIPPAGE,1000);lastPortfolioAudit=p;
+  document.getElementById('portfolioFinal').textContent=eur(p.finalValue);document.getElementById('portfolioReturn').textContent=(p.returnPct>=0?'+':'')+p.returnPct.toFixed(2)+'%';document.getElementById('portfolioReturn').className='v '+(p.returnPct>=0?'positive':'negative');document.getElementById('portfolioDD').textContent='-'+p.drawdownPct.toFixed(2)+'%';summary.hidden=false;
+  details.textContent='Portafoglio equiponderato su '+p.assets+' asset, ribilanciato mensilmente. Periodo comune: '+common[0]+' – '+common[common.length-1]+' ('+p.observations+' rilevazioni giornaliere). Capitale iniziale: '+eur(p.initial)+'. Buy-and-hold equiponderato senza ribilanciamento: '+p.holdReturnPct.toFixed(2)+'%, drawdown massimo -'+p.holdDrawdownPct.toFixed(2)+'%. Ribilanciato: '+p.returnPct.toFixed(2)+'%, drawdown massimo -'+p.drawdownPct.toFixed(2)+'%. Commissioni e slippage inclusi; costi stimati: '+eur(p.feesPaid)+'. Movimenti simulati: '+p.trades+'. Il modello non include imposte, spread variabili o vincoli di liquidità reali.';
   status.textContent='Simulazione completata. Risultato storico, non previsione.';
- }catch(e){status.textContent='Simulazione non completata: '+(e.message||String(e));}
- finally{btn.disabled=false;btn.textContent='Ripeti simulazione portafoglio';}
+ }catch(e){status.textContent='Simulazione non completata: '+(e.message||String(e));}finally{btn.disabled=false;btn.textContent='Ripeti simulazione portafoglio';}
 }
-
 
 function maValue(values,period,end){
  if(end+1<period)return null;
@@ -746,12 +713,19 @@ function runQuantAudit(){
    const inactive=lastBacktestResults.filter(r=>r.oos.trades===0).length;
    add('Coerenza risultati backtest',allFinite&&active+inactive===lastBacktestResults.length,'Test disponibili: '+lastBacktestResults.length+'; OOS attivi: '+active+'; senza operazioni: '+inactive+'.');
   }else add('Coerenza risultati backtest',false,'Esegui prima la validazione comparativa completa.');
+  const flatMaps=[new Map(flat.map(p=>[p.date,p.price])),new Map(flat.map(p=>[p.date,p.price]))];
+  const flatPortfolio=calculatePortfolioMetrics(flatMaps,flat.map(p=>p.date),FEE,SLIPPAGE,1000);
+  add('Portafoglio piatto: costi riconciliati',near(flatPortfolio.holdFinal,flatPortfolio.finalValue,1e-8)&&near(flatPortfolio.feesPaid,1000-flatPortfolio.finalValue,1e-7)&&flatPortfolio.trades===2,'Con prezzi invariati, nessun ribilanciamento e costi totali riconciliati al valore liquidato.');
+  const divergent=flat.map((p,i)=>({date:p.date,price:100+i*1.5}));
+  const divergentMaps=[new Map(flat.map(p=>[p.date,p.price])),new Map(divergent.map(p=>[p.date,p.price]))];
+  const rebalancePortfolio=calculatePortfolioMetrics(divergentMaps,flat.map(p=>p.date),FEE,SLIPPAGE,1000);
+  add('Ribilanciamento: movimenti e valori finiti',rebalancePortfolio.trades>2&&Number.isFinite(rebalancePortfolio.finalValue)&&Number.isFinite(rebalancePortfolio.holdFinal)&&rebalancePortfolio.feesPaid>flatPortfolio.feesPaid,'Serie divergenti: il ribilanciamento deve produrre movimenti aggiuntivi, costi e valori finiti.');
   if(lastPortfolioAudit){
-   const p=lastPortfolioAudit,expected=(p.finalValue/p.initial-1)*100;
-   add('Riconciliazione portafoglio',near(p.returnPct,expected,1e-8)&&p.finalValue>0,'Rendimento esposto coerente con valore finale e capitale iniziale.');
-   add('Costi e drawdown portafoglio',Number.isFinite(p.feesPaid)&&p.feesPaid>=0&&Number.isFinite(p.drawdownPct)&&p.drawdownPct>=0&&p.drawdownPct<=100,'Costi non negativi e drawdown entro 0–100%.');
-   add('Integrità campione portafoglio',p.assets===ASSETS.length&&p.observations>=60&&p.trades>=p.assets,'Asset, date comuni e conteggio minimo delle operazioni coerenti.');
-  }else add('Controlli portafoglio',false,'Esegui prima la simulazione del portafoglio diversificato.');
+   const p=lastPortfolioAudit,expected=(p.finalValue/p.initial-1)*100,holdExpected=(p.holdFinal/p.initial-1)*100;
+   add('Riconciliazione portafoglio',near(p.returnPct,expected,1e-8)&&near(p.holdReturnPct,holdExpected,1e-8)&&p.finalValue>0&&p.holdFinal>0,'Rendimenti coerenti con i valori finali di entrambi i portafogli.');
+   add('Costi e drawdown portafoglio',Number.isFinite(p.feesPaid)&&p.feesPaid>=0&&Number.isFinite(p.drawdownPct)&&p.drawdownPct>=0&&p.drawdownPct<=100&&Number.isFinite(p.holdDrawdownPct)&&p.holdDrawdownPct>=0&&p.holdDrawdownPct<=100,'Costi non negativi e drawdown entro 0–100%.');
+   add('Integrità campione portafoglio',p.assets===ASSETS.length&&p.observations>=60&&p.trades>=p.assets&&p.preLiquidation>=p.finalValue&&p.holdPreLiquidation>=p.holdFinal,'Campione, movimenti e valori prima/dopo liquidazione coerenti.');
+  }else add('Controlli portafoglio reale',false,'Esegui prima la simulazione del portafoglio diversificato.');
  }catch(error){add('Esecuzione audit',false,error.message||String(error));}
  const passed=checks.filter(x=>x.ok).length,total=checks.length;
  root.innerHTML='<b>Audit quantitativo: '+passed+'/'+total+' controlli superati</b><ul>'+checks.map(x=>'<li class="'+(x.ok?'positive':'negative')+'"><b>'+(x.ok?'OK':'ATTENZIONE')+' · '+esc(x.name)+'</b><br>'+esc(x.detail)+'</li>').join('')+'</ul><div class="backtest-note">Questi controlli verificano proprietà matematiche e coerenza interna su dati sintetici e risultati caricati. Non certificano la qualità dei dati di mercato né dimostrano capacità predittiva.</div>';
