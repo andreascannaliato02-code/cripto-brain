@@ -369,7 +369,7 @@ body.voice-ui .assistant-input input{font-size:15px}
   <div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
  </div>
  <div class="assistant-messages" id="assistantMessages" aria-live="polite"><div class="chat-msg bot">Ciao! Sono l'assistente di CRYPTO BRAIN. Posso aprire le sezioni, riassumere il portafoglio virtuale, aggiornare i prezzi e avviare analisi e controlli. Puoi scrivermi oppure usare il microfono.</div></div>
- <div class="assistant-voicebar" id="assistantVoiceSettings" hidden><label for="assistantVoice">Voce</label><select id="assistantVoice" aria-label="Seleziona voce italiana"><option value="auto">Automatica · italiano</option></select><label><input id="assistantSpeak" type="checkbox" checked> Audio</label></div>
+ <div class="assistant-voicebar" id="assistantVoiceSettings" hidden><label for="assistantVoice">Voce</label><select id="assistantVoice" aria-label="Seleziona voce italiana"><option value="auto">Automatica · italiano</option></select><label><input id="assistantSpeak" type="checkbox" checked> Audio</label><button type="button" class="secondary" id="assistantVoiceTest">Prova voce</button></div>
  <div class="assistant-session-controls" id="assistantVoiceControls" hidden><button type="button" class="secondary" id="assistantStop">Stop audio</button><button type="button" id="assistantTalk">🎙 Parla / interrompi</button><button type="button" class="danger" id="assistantEndVoice">Termina voce</button></div>
  <form class="assistant-input" id="assistantForm"><input id="assistantText" autocomplete="off" placeholder="Scrivi o chiedimi qualcosa…" aria-label="Messaggio per l’assistente"><button type="button" class="secondary" id="assistantMic" aria-label="Avvia modalità vocale" title="Avvia modalità vocale">🎙</button><button type="submit" aria-label="Invia messaggio">➤</button></form>
 </aside>
@@ -1038,7 +1038,7 @@ render();refresh();setInterval(refresh,REFRESH_MS);
   u.onstart=()=>{speechActive=true;mode.textContent='JARVIS sta parlando · puoi interromperlo in qualsiasi momento.';voiceVisual('speaking');};
   u.onend=()=>{speechActive=false;if(voiceSession){mode.textContent='Risposta terminata · ascolto in ripresa.';voiceVisual('listening');setTimeout(startListening,500);}};
   u.onerror=()=>{speechActive=false;mode.textContent='La sintesi vocale non è partita. Riprova con Audio attivo o seleziona un’altra voce.';voiceVisual('listening');};
-  try{window.speechSynthesis.cancel();window.speechSynthesis.resume();window.speechSynthesis.speak(u);}catch(error){speechActive=false;mode.textContent='Audio non disponibile in questo momento.';}
+  try{speechActive=true;window.speechSynthesis.cancel();window.speechSynthesis.resume();window.speechSynthesis.speak(u);}catch(error){speechActive=false;mode.textContent='Audio non disponibile in questo momento.';}
  }
  function say(t,who){
   const e=document.createElement('div');e.className='chat-msg '+who;e.textContent=t;msgs.appendChild(e);
@@ -1089,6 +1089,7 @@ render();refresh();setInterval(refresh,REFRESH_MS);
  }
  document.getElementById('assistantForm').addEventListener('submit',e=>{e.preventDefault();command(input.value);});
  mic.onclick=startVoiceSession;
+ document.getElementById('assistantVoiceTest').onclick=()=>{if(!voiceSession)startVoiceSession();speakText('Ciao, sono CRYPTO BRAIN. Audio attivo. Dimmi pure cosa vuoi fare.');};
  talkButton.onclick=()=>{if(!voiceSession)return;if(speechActive||('speechSynthesis'in window&&window.speechSynthesis.speaking)){stopSpeech();stopListening();setTimeout(startListening,180);}else startListening();};
  stopButton.onclick=()=>{stopSpeech();stopListening();mode.textContent='Audio fermato. Tocca “Parla / interrompi” quando vuoi riprendere.';};
  endVoiceButton.onclick=endVoiceSession;
