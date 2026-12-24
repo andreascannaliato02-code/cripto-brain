@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v1.7.3</title>
+<title>CRYPTO BRAIN — Paper Portfolio v1.8.0</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -28,6 +28,18 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
 
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}}
 @media(max-width:420px){main{padding:16px 11px}.v{font-size:20px}.card,.panel{padding:13px}}
+
+.intel-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin:12px 0}
+.intel-controls label{font-size:12px;color:var(--muted)}
+.intel-controls select{display:block;width:100%;margin-top:5px;background:#0a1220;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}
+.intel-chart{width:100%;height:auto;display:block;background:#0a1220;border:1px solid var(--line);border-radius:12px;margin-top:12px}
+.intel-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+.intel-legend span:before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:var(--blue)}
+.intel-legend .fast:before{background:var(--green)}.intel-legend .slow:before{background:var(--yellow)}
+.intel-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.intel-stat{background:#0a1220;border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
+.intel-stat .v{font-size:17px}
+@media(max-width:600px){.intel-controls{grid-template-columns:1fr 1fr}.intel-controls button{grid-column:1/-1}.intel-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -72,7 +84,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.7.3</h2>
+  <h2>Validazione comparativa strategie · v1.8.0</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Include test OOS, walk-forward, stress test dei costi e analisi di portafoglio simulato. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
@@ -85,7 +97,21 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.7.3: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.8.0: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+ </section>
+
+ <section class="panel" style="margin-top:12px" id="intelligencePanel">
+  <h2>AI Market Analyst · analisi descrittiva</h2>
+  <div class="backtest-note">Analisi quantitativa dei dati storici: grafico, medie mobili, andamento recente, volatilità e drawdown. Le etichette descrivono il passato osservato: non sono previsioni né segnali per operare.</div>
+  <div class="intel-controls">
+   <label>Asset<select id="intelAsset"></select></label>
+   <label>Finestra<select id="intelPeriod"><option value="30">30 giorni</option><option value="90" selected>90 giorni</option><option value="180">180 giorni</option><option value="365">365 giorni</option></select></label>
+   <button id="intelRun" class="secondary">Analizza storico</button>
+  </div>
+  <div id="intelStatus" class="notice">Seleziona un asset e avvia l'analisi. Lo storico viene condiviso con il backtest per evitare download duplicati.</div>
+  <div id="intelChartWrap"></div><div id="intelStats" class="intel-stats"></div>
+  <div id="intelExplanation" class="backtest-note"></div>
+  <div class="notice warn"><b>Swing e Day trading:</b> il progetto dispone di prezzi giornalieri, non di candele intraday. Può illustrare approcci swing basati su dati giornalieri; non può simulare o validare correttamente il day trading senza dati intraday affidabili. Per questo non mostriamo risultati day-trading inventati.</div>
  </section>
  <section class="panel" style="margin-top:12px" id="advancedPanel">
   <h2>Advanced Lab · validazione + portafoglio simulato</h2>
@@ -103,7 +129,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.7.3 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.8.0 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -569,6 +595,37 @@ async function runDiversifiedPortfolio(){
  finally{btn.disabled=false;btn.textContent='Ripeti simulazione portafoglio';}
 }
 
+
+function maValue(values,period,end){
+ if(end+1<period)return null;
+ let sum=0;for(let i=end-period+1;i<=end;i++)sum+=values[i];return sum/period;
+}
+function renderIntelligence(series,asset,days){
+ const selected=historyWindow(series,days),prices=selected.map(p=>p.price),n=prices.length;
+ const returns=[];for(let i=1;i<n;i++)returns.push((prices[i]/prices[i-1]-1)*100);
+ const mean=returns.reduce((a,b)=>a+b,0)/Math.max(1,returns.length);
+ const vol=Math.sqrt(returns.reduce((a,b)=>a+(b-mean)*(b-mean),0)/Math.max(1,returns.length));
+ let peak=prices[0],maxDD=0;for(const p of prices){if(p>peak)peak=p;maxDD=Math.max(maxDD,(peak-p)/peak);}
+ const change30=(prices[n-1]/prices[Math.max(0,n-31)]-1)*100;
+ const fast=maValue(prices,10,n-1),slow=maValue(prices,30,n-1);
+ const trend=fast===null||slow===null?'Storico insufficiente':fast>slow?'Media breve sopra quella lunga':fast<slow?'Media breve sotto quella lunga':'Medie quasi coincidenti';
+ const W=900,H=300,P=36,min=Math.min.apply(null,prices),max=Math.max.apply(null,prices),span=max-min||1;
+ const xx=i=>P+i/(n-1)*(W-P*2), yy=v=>H-P-(v-min)/span*(H-P*2);
+ const path=arr=>arr.map((v,i)=>(i?'L':'M')+xx(i).toFixed(1)+' '+yy(v).toFixed(1)).join(' ');
+ const maPath=period=>{const a=[];for(let i=0;i<n;i++){const v=maValue(prices,period,i);if(v!==null)a.push({i:i,v:v});}return a.map((p,i)=>(i?'L':'M')+xx(p.i).toFixed(1)+' '+yy(p.v).toFixed(1)).join(' ');};
+ const last=selected[n-1],fmt=v=>(v>=0?'+':'')+v.toFixed(2)+'%';
+ document.getElementById('intelChartWrap').innerHTML='<svg class="intel-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafico storico '+asset.symbol+' con medie mobili"><line x1="'+P+'" y1="'+(H-P)+'" x2="'+(W-P)+'" y2="'+(H-P)+'" stroke="#34445f"/><path d="'+path(prices)+'" fill="none" stroke="#77a7ff" stroke-width="2.5"/><path d="'+maPath(10)+'" fill="none" stroke="#32d296" stroke-width="2"/><path d="'+maPath(30)+'" fill="none" stroke="#f6c85f" stroke-width="2"/><text x="'+P+'" y="20" fill="#91a0b8" font-size="12">'+eur(max)+'</text><text x="'+P+'" y="'+(H-8)+'" fill="#91a0b8" font-size="12">'+eur(min)+'</text><text x="'+(W-P)+'" y="'+(H-8)+'" fill="#91a0b8" font-size="12" text-anchor="end">'+last.date+'</text></svg><div class="intel-legend"><span>Prezzo</span><span class="fast">SMA 10</span><span class="slow">SMA 30</span></div>';
+ document.getElementById('intelStats').innerHTML='<div class="intel-stat"><div class="k">Variazione finestra</div><div class="v">'+fmt((prices[n-1]/prices[0]-1)*100)+'</div></div><div class="intel-stat"><div class="k">Variazione ultimi 30g</div><div class="v">'+fmt(change30)+'</div></div><div class="intel-stat"><div class="k">Volatilità giornaliera</div><div class="v">'+vol.toFixed(2)+'%</div></div><div class="intel-stat"><div class="k">Drawdown finestra</div><div class="v negative">-'+(maxDD*100).toFixed(2)+'%</div></div>';
+ document.getElementById('intelExplanation').textContent=asset.name+' ('+asset.symbol+') · '+selected[0].date+' – '+last.date+'. Prezzo finale '+eur(prices[n-1])+'. Lettura delle medie: '+trend+'. La variazione degli ultimi 30 giorni è '+fmt(change30)+'. La volatilità è la deviazione standard dei rendimenti giornalieri; il drawdown misura la distanza massima da un precedente massimo. Sono misure descrittive del campione, non previsioni.';
+}
+async function runIntelligence(){
+ const btn=document.getElementById('intelRun'),status=document.getElementById('intelStatus');
+ const asset=ASSETS.find(a=>a.id===document.getElementById('intelAsset').value)||ASSETS[0],days=Number(document.getElementById('intelPeriod').value);
+ btn.disabled=true;btn.textContent='Analisi…';status.className='notice';status.textContent='Caricamento storico di '+asset.symbol+'…';
+ try{const series=await getHistory(asset.id);renderIntelligence(series,asset,days);status.textContent='Analisi completata · '+asset.symbol+' · '+series.length+' osservazioni giornaliere.';}
+ catch(error){status.className='notice warn';status.textContent='Analisi non disponibile: '+(error.message||String(error))+'. Riprova più tardi.';}
+ finally{btn.disabled=false;btn.textContent='Aggiorna analisi';}
+}
 function exportCSV(){
  const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
  const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
@@ -576,6 +633,8 @@ function exportCSV(){
  a.href=url;a.download='crypto-brain-registro.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  document.getElementById('tradeStatus').textContent='Registro simulazioni esportato in CSV.';
 }
+document.getElementById('intelAsset').innerHTML=ASSETS.map(a=>'<option value="'+a.id+'">'+a.symbol+' · '+a.name+'</option>').join('');
+document.getElementById('intelRun').addEventListener('click',runIntelligence);
 render();refresh();setInterval(refresh,REFRESH_MS);
 </script>
 </body></html>
