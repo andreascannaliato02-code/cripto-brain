@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v1.8.0</title>
+<title>CRYPTO BRAIN — Paper Portfolio v1.9.0</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -40,6 +40,21 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
 .intel-stat{background:#0a1220;border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
 .intel-stat .v{font-size:17px}
 @media(max-width:600px){.intel-controls{grid-template-columns:1fr 1fr}.intel-controls button{grid-column:1/-1}.intel-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Academy didattica */
+.academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.lesson{background:#0a1220;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.lesson h3{font-size:15px;margin:0 0 8px}.lesson p,.lesson li{font-size:13px;line-height:1.55;color:#c5d5ef}
+.lesson ul,.lesson ol{padding-left:19px}.lesson-callout{padding:10px;border-radius:9px;background:#17243a;font-size:12px;line-height:1.55;margin-top:10px}
+.academy-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.academy-controls button.active{background:#31558a;border-color:#77a7ff}
+.academy-panel{display:none}.academy-panel.active{display:block}
+.quiz-question{padding:12px 0;border-bottom:1px solid var(--line)}.quiz-question:last-child{border-bottom:0}
+.quiz-question label{display:block;font-size:13px;margin:7px 0;color:#c5d5ef}
+.quiz-question input{accent-color:#77a7ff;margin-right:7px}
+.quiz-feedback{font-size:12px;margin-top:10px;line-height:1.5}
+@media(max-width:600px){.academy-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -84,7 +99,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v1.8.0</h2>
+  <h2>Validazione comparativa strategie · v1.9.0</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Include test OOS, walk-forward, stress test dei costi e analisi di portafoglio simulato. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
@@ -97,7 +112,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <table><thead><tr><th>Pos.</th><th>Asset</th><th>Periodo</th><th>Metodo</th><th>Storico</th><th>Buy &amp; hold</th><th>DD storico</th><th>Operazioni</th><th>OOS</th><th>Buy &amp; hold OOS</th><th>DD OOS</th><th>Walk-forward</th><th>Blocchi positivi</th><th>Metodi scelti WF</th><th>DD WF</th></tr></thead><tbody id="btRows"></tbody></table>
   </div>
   <div id="btExtra" class="backtest-note"></div>
-  <div class="backtest-note">Validazione v1.8.0: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
+  <div class="backtest-note">Validazione v1.9.0: confronto tra SMA 7/21, 10/30 e 20/50. Il walk-forward usa il primo 40% come addestramento iniziale; poi, prima di ciascuno dei tre blocchi di verifica consecutivi (circa 20% ciascuno), sceglie la strategia con il miglior rendimento netto sui soli dati precedenti. Il periodo di addestramento si amplia progressivamente; ogni blocco di verifica parte senza posizioni aperte e il capitale viene reinvestito virtualmente tra i blocchi. Gli storici troppo brevi per addestrare tutte le strategie non ricevono un punteggio WF. Per ogni storico, il 70% iniziale precede il 30% finale OOS; gli indicatori possono usare i dati precedenti solo per il riscaldamento. Il segnale viene applicato al prezzo del giorno successivo. Commissione 0,25% e slippage 0,10% per ogni lato. I periodi si sovrappongono e i risultati non sono prove indipendenti: servono come confronto esplorativo, non come previsione o consiglio d'acquisto.</div>
  </section>
 
  <section class="panel" style="margin-top:12px" id="intelligencePanel">
@@ -113,6 +128,49 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <div id="intelExplanation" class="backtest-note"></div>
   <div class="notice warn"><b>Swing e Day trading:</b> il progetto dispone di prezzi giornalieri, non di candele intraday. Può illustrare approcci swing basati su dati giornalieri; non può simulare o validare correttamente il day trading senza dati intraday affidabili. Per questo non mostriamo risultati day-trading inventati.</div>
  </section>
+
+ <section class="panel" style="margin-top:12px" id="academyPanel">
+  <h2>Trading Academy · corso da zero</h2>
+  <div class="backtest-note">Percorso educativo in due lezioni. Tutti gli esempi sono ipotetici: qui impari i concetti senza inviare ordini, usare leva o rischiare denaro reale.</div>
+  <div class="academy-controls">
+   <button type="button" class="secondary active" data-lesson="lessonOne">Lezione 1 · Prima operazione</button>
+   <button type="button" class="secondary" data-lesson="lessonTwo">Lezione 2 · 5 concetti base</button>
+   <button type="button" class="secondary" data-lesson="lessonQuiz">Quiz finale</button>
+  </div>
+  <div id="lessonOne" class="academy-panel active">
+   <div class="academy-grid">
+    <article class="lesson"><h3>1. Cos'è un'operazione?</h3><p>È una posizione aperta su un asset con l'idea che il prezzo possa muoversi. Il risultato dipende dalla direzione, dalla dimensione della posizione, dai costi e dalle condizioni di esecuzione.</p><div class="lesson-callout">Nel simulatore attuale puoi registrare acquisti e vendite virtuali di crypto. Non invia ordini a mercati o exchange.</div></article>
+    <article class="lesson"><h3>2. I sei passaggi di un piano</h3><ol><li>Conosci l'asset e il mercato.</li><li>Osserva il grafico e descrivi il trend, senza dare per certa la direzione futura.</li><li>Definisci in anticipo una perdita ipotetica tollerabile nella simulazione.</li><li>Individua un livello di uscita in caso di scenario contrario.</li><li>Definisci un obiettivo teorico e confrontalo con il rischio.</li><li>Rivedi il piano con calma e registra cosa è successo.</li></ol></article>
+    <article class="lesson"><h3>3. Esempio numerico ipotetico</h3><p>Un prezzo immaginario è 100. Un piano didattico considera un'uscita a 98 nello scenario sfavorevole e un obiettivo a 104 nello scenario favorevole. La distanza è 2 contro 4: rapporto rischio/rendimento teorico 1:2, prima di costi e slippage.</p><div class="lesson-callout">Non è un segnale, un prezzo reale o una proposta di operazione. Un rapporto 1:2 non significa avere il 50% di probabilità di successo.</div></article>
+    <article class="lesson"><h3>4. Errori da riconoscere</h3><ul><li>Entrare per impulso o per paura di perdere un'occasione.</li><li>Non sapere prima quale scenario invalida l'idea.</li><li>Concentrare tutto su un solo asset.</li><li>Modificare continuamente le regole per inseguire il prezzo.</li><li>Confondere un risultato positivo isolato con una strategia affidabile.</li></ul></article>
+   </div>
+   <div class="notice warn">Checklist didattica: so spiegare il motivo dell'esempio? Ho definito lo scenario contrario e l'uscita? Ho considerato costi e incertezza? Se non so rispondere, torno allo studio: non trasformare l'esercizio in un ordine reale.</div>
+  </div>
+  <div id="lessonTwo" class="academy-panel">
+   <div class="academy-grid">
+    <article class="lesson"><h3>1. Cosa stai analizzando?</h3><p><b>Forex:</b> coppie di valute, come EUR/USD. <b>Azioni:</b> quote di società. <b>Indici:</b> panieri che rappresentano un mercato, come NASDAQ-100. <b>Crypto:</b> attività digitali come Bitcoin. <b>Materie prime:</b> beni come oro e petrolio.</p><p>Ogni mercato ha orari, costi, liquidità e rischi differenti. CRYPTO BRAIN mostra solo dati crypto a scopo didattico.</p></article>
+    <article class="lesson"><h3>2. LONG e SHORT</h3><p><b>LONG:</b> concetto di posizione che beneficia, prima dei costi, di un aumento del prezzo. <b>SHORT:</b> concetto di posizione che beneficia, prima dei costi, di una diminuzione del prezzo.</p><div class="lesson-callout">Lo short reale può comportare prestito, margine, leva e perdite anche molto elevate. In questa app non è disponibile e non viene simulato.</div></article>
+    <article class="lesson"><h3>3. Cos'è un lotto?</h3><p>Nel Forex il lotto indica la dimensione standardizzata della posizione. Nell'esempio EUR/USD: 1 lotto standard = 100.000 unità della valuta base; 0,1 = 10.000; 0,01 = 1.000.</p><p>Queste unità sono specifiche dell'esempio Forex: non si applicano automaticamente alle crypto. Nel simulatore crypto si usa una quantità dell'asset e un controvalore in euro.</p></article>
+    <article class="lesson"><h3>4. Stop loss: cosa significa?</h3><p>È un ordine condizionato pensato per chiedere la chiusura quando il prezzo raggiunge un livello definito. Aiuta a pianificare uno scenario sfavorevole, ma non garantisce il prezzo esatto: gap, volatilità, liquidità e slippage possono produrre un'esecuzione diversa.</p><div class="lesson-callout">CRYPTO BRAIN non gestisce ordini stop loss o take profit. I livelli mostrati nelle lezioni sono solo esempi su carta.</div></article>
+    <article class="lesson"><h3>5. Rischio e Risk/Reward</h3><p>Il rapporto confronta la perdita ipotetica con il guadagno ipotetico. Se il rischio teorico è 10 € e il risultato favorevole sarebbe 20 €, il rapporto è 1:2.</p><p>Non è una probabilità di vittoria. Per valutare un metodo servono molti test, costi realistici, periodi non usati per costruirlo e attenzione alle perdite massime.</p></article>
+    <article class="lesson"><h3>Parole da conoscere</h3><p><b>Asset:</b> strumento analizzato. <b>Trend:</b> direzione prevalente osservata. <b>Volatilità:</b> ampiezza delle variazioni. <b>Drawdown:</b> calo da un precedente massimo. <b>Slippage:</b> differenza tra prezzo atteso e prezzo ottenuto. <b>Liquidità:</b> facilità di scambiare senza spostare molto il prezzo.</p></article>
+   </div>
+   <div class="notice warn">Attenzione alla leva e al margine: amplificano l'esposizione e possono rendere le perdite molto rapide. Sono esclusi da questo laboratorio. Anche senza leva, i prezzi possono scendere e il capitale può perdere valore.</div>
+  </div>
+  <div id="lessonQuiz" class="academy-panel">
+   <p class="backtest-note">Verifica quello che hai imparato. Seleziona una risposta per ogni domanda e controlla il risultato.</p>
+   <form id="academyQuiz">
+    <div class="quiz-question"><b>1. Un rapporto rischio/rendimento 1:2 significa:</b><label><input type="radio" name="q1" value="a"> Hai il 50% di probabilità di vincere</label><label><input type="radio" name="q1" value="b"> Rischio teorico 1 per un risultato favorevole teorico 2</label><label><input type="radio" name="q1" value="c"> Non puoi perdere</label></div>
+    <div class="quiz-question"><b>2. LONG descrive un'esposizione che beneficia principalmente di:</b><label><input type="radio" name="q2" value="a"> Un aumento del prezzo</label><label><input type="radio" name="q2" value="b"> Un calo del prezzo</label><label><input type="radio" name="q2" value="c"> Prezzo sempre fermo</label></div>
+    <div class="quiz-question"><b>3. Il lotto standard nell'esempio EUR/USD corrisponde a:</b><label><input type="radio" name="q3" value="a"> 1.000 unità</label><label><input type="radio" name="q3" value="b"> 10.000 unità</label><label><input type="radio" name="q3" value="c"> 100.000 unità</label></div>
+    <div class="quiz-question"><b>4. Lo stop loss garantisce sempre il prezzo esatto di uscita?</b><label><input type="radio" name="q4" value="a"> Sì, sempre</label><label><input type="radio" name="q4" value="b"> No, l'esecuzione può differire</label></div>
+    <div class="quiz-question"><b>5. Qual è la funzione di questa Academy?</b><label><input type="radio" name="q5" value="a"> Fornire segnali per investire denaro reale</label><label><input type="radio" name="q5" value="b"> Imparare concetti con esempi ipotetici</label></div>
+    <div class="actions"><button type="submit">Correggi quiz</button><button type="button" class="secondary" id="quizReset">Ricomincia</button></div>
+   </form>
+   <div id="quizResult" class="quiz-feedback muted" aria-live="polite">Rispondi alle cinque domande.</div>
+  </div>
+ </section>
+
  <section class="panel" style="margin-top:12px" id="advancedPanel">
   <h2>Advanced Lab · validazione + portafoglio simulato</h2>
   <div class="backtest-note">Analisi aggregate delle simulazioni, stress test dei costi e confronto di un portafoglio virtuale diversificato con ribilanciamento mensile. Nessuna operazione reale.</div>
@@ -129,7 +187,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v1.8.0 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v1.9.0 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <script>
 'use strict';
@@ -626,6 +684,30 @@ async function runIntelligence(){
  catch(error){status.className='notice warn';status.textContent='Analisi non disponibile: '+(error.message||String(error))+'. Riprova più tardi.';}
  finally{btn.disabled=false;btn.textContent='Aggiorna analisi';}
 }
+
+function setupAcademy(){
+ const tabs=[...document.querySelectorAll('[data-lesson]')];
+ tabs.forEach(btn=>btn.addEventListener('click',()=>{
+  tabs.forEach(x=>x.classList.toggle('active',x===btn));
+  document.querySelectorAll('.academy-panel').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.lesson));
+ }));
+ const form=document.getElementById('academyQuiz');
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const answers={q1:'b',q2:'a',q3:'c',q4:'b',q5:'b'};
+  let score=0,answered=0;
+  for(const [q,a] of Object.entries(answers)){
+   const selected=form.querySelector('input[name="'+q+'"]:checked');
+   if(selected){answered++;if(selected.value===a)score++;}
+  }
+  const out=document.getElementById('quizResult');
+  if(answered<5){out.textContent='Hai risposto a '+answered+' domande su 5. Completa il quiz per vedere il punteggio.';return;}
+  out.textContent='Risultato: '+score+'/5. '+(score===5?'Ottimo: hai compreso i concetti fondamentali.':score>=3?'Buona base: rileggi le risposte sbagliate e riprova.':'Rileggi le due lezioni e riprova. Il quiz è un esercizio, non una certificazione.');
+  out.className='quiz-feedback '+(score>=4?'positive':'warning');
+ });
+ document.getElementById('quizReset').addEventListener('click',()=>{form.reset();const out=document.getElementById('quizResult');out.textContent='Rispondi alle cinque domande.';out.className='quiz-feedback muted';});
+}
+
 function exportCSV(){
  const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
  const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
@@ -635,6 +717,7 @@ function exportCSV(){
 }
 document.getElementById('intelAsset').innerHTML=ASSETS.map(a=>'<option value="'+a.id+'">'+a.symbol+' · '+a.name+'</option>').join('');
 document.getElementById('intelRun').addEventListener('click',runIntelligence);
+setupAcademy();
 render();refresh();setInterval(refresh,REFRESH_MS);
 </script>
 </body></html>
