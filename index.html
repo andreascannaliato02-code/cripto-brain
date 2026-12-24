@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="CRYPTO BRAIN"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
-<title>CRYPTO BRAIN — v2.0.1</title>
+<title>CRYPTO BRAIN — v2.0.2</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -59,7 +59,7 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
 /* v2.0 workspace */
 :root{--accent:#70d7ff}body{background:radial-gradient(ellipse at 12% -10%,#1b3153 0,transparent 42%),#070c15}main{padding-bottom:100px}.brand-mark{display:flex;align-items:center;gap:12px}.brand-orb{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#244b70,#14243c);border:1px solid #47749c;color:#8ce4ff;font-size:22px}.app-nav{display:flex;gap:7px;overflow-x:auto;padding:8px 0 14px;position:sticky;top:0;z-index:20;background:#090f1bed;backdrop-filter:blur(14px);scrollbar-width:none}.app-nav button{white-space:nowrap;border-radius:999px;padding:8px 12px;font-size:12px;background:#101b2c;border-color:#263b57;color:#aebdd2}.app-nav button.active{background:#244b70;border-color:#70d7ff;color:white}.panel{scroll-margin-top:75px;box-shadow:0 12px 35px #0003}.assistant-launch{position:fixed;right:16px;bottom:16px;z-index:80;border:1px solid #79cfff;background:linear-gradient(135deg,#23527b,#25376b);border-radius:18px;width:58px;height:58px;box-shadow:0 10px 32px #0009;font-size:23px}.assistant-drawer{position:fixed;right:16px;bottom:86px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 115px));z-index:79;display:none;flex-direction:column;background:#0c1524;border:1px solid #35516f;border-radius:20px;box-shadow:0 24px 80px #000b;overflow:hidden}.assistant-drawer.open{display:flex}.assistant-head{padding:14px;background:linear-gradient(120deg,#162b43,#182442);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #30445e}.assistant-head strong{display:block;font-size:14px}.assistant-head small{font-size:11px;color:#91a9c2}.assistant-messages{padding:13px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}.chat-msg{max-width:90%;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.chat-msg.bot{align-self:flex-start;background:#17283e;border:1px solid #2b4562;color:#dcecff}.chat-msg.user{align-self:flex-end;background:#24466b;border:1px solid #4776a0;color:white}.assistant-input{display:flex;gap:7px;padding:10px;border-top:1px solid #263a52;background:#0e1929}.assistant-input input{min-width:0;flex:1;background:#07101d;color:#eef6ff;border:1px solid #30445e;border-radius:11px;padding:11px;font-size:13px}.assistant-input button{padding:9px 11px}.assistant-mode{padding:8px 13px;font-size:11px;color:#a9c1d9;background:#101e31;border-bottom:1px solid #263a52}.voice-active{background:#713447!important}@media(max-width:600px){main{padding-left:11px;padding-right:11px}.assistant-drawer{right:8px;bottom:80px;width:calc(100vw - 16px);height:calc(100dvh - 100px)}}
 
-/* CRYPTO BRAIN v2.0.1 · visual refresh */
+/* CRYPTO BRAIN v2.0.2 · visual refresh */
 :root{--bg:#080d18;--panel:#101a2b;--panel2:#0c1422;--line:#263750;--text:#eff6ff;--muted:#9aabc2;--green:#42ddb0;--red:#ff718b;--yellow:#ffd078;--blue:#8b9cff;--accent:#78e1ed}
 body{background:radial-gradient(ellipse at 8% -12%,#253b66 0,transparent 38%),radial-gradient(ellipse at 100% 12%,#182c43 0,transparent 30%),#080d18;letter-spacing:.005em}
 main{max-width:1280px;padding:24px 20px 110px}
@@ -211,7 +211,7 @@ body:not([data-page="homeTop"]) .notice:first-of-type{display:none}
  </section>
 
  <section class="panel" style="margin-top:12px" id="backtestPanel">
-  <h2>Validazione comparativa strategie · v2.0.1</h2>
+  <h2>Validazione comparativa strategie · v2.0.2</h2>
   <div class="backtest-note">Confronto di 3 strategie SMA su 8 asset e 3 periodi: 72 simulazioni. Include test OOS, walk-forward, stress test dei costi e analisi di portafoglio simulato. Aggiunge un walk-forward expanding: addestramento progressivo e tre blocchi di verifica successivi.</div>
   <div class="bt-toolbar"><button id="btRun">Avvia analisi completa</button><span class="muted" id="btCount">72 test previsti</span></div>
   <div id="btStatus" class="notice">Premi “Avvia analisi completa”. Gli storici vengono scaricati una volta per asset e riutilizzati per i tre periodi; in caso di limite temporaneo il sistema riprova automaticamente.</div>
@@ -302,7 +302,7 @@ body:not([data-page="homeTop"]) .notice:first-of-type{display:none}
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v2.0.1 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v2.0.2 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
 <button class="assistant-launch" id="assistantToggle" aria-label="Apri assistente" title="Apri CRYPTO BRAIN AI">✧</button>
 <aside class="assistant-drawer" id="assistantDrawer" aria-label="Assistente CRYPTO BRAIN">
