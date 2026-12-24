@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16">
-<title>CRYPTO BRAIN — Paper Portfolio v1.9.1</title>
+<title>CRYPTO BRAIN — Paper Portfolio v1.9.2</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -181,6 +181,8 @@ button,input,select{font:inherit}button{background:#263b60;color:white;border:1p
    <div class="backtest-stat"><div class="k">Drawdown massimo</div><div class="v" id="portfolioDD">—</div></div>
   </div>
   <div id="portfolioDetails" class="backtest-note"></div>
+  <div class="bt-toolbar" style="margin-top:10px"><button id="quantAuditRun" class="secondary">Esegui audit quantitativo</button><span class="muted">Controlli deterministici sulle formule e sui risultati generati.</span></div>
+  <div id="quantAuditResult" class="backtest-note" aria-live="polite">Audit non ancora eseguito.</div>
   <div id="robustnessReport" class="bt-table"></div>
  </section>
  <section class="panel" style="margin-top:12px">
@@ -361,6 +363,7 @@ document.getElementById('resetBtn').addEventListener('click',reset);
 document.getElementById('exportBtn').addEventListener('click',exportCSV);
 document.getElementById('btRun').addEventListener('click',runBacktest);
 document.getElementById('portfolioRun').addEventListener('click',runDiversifiedPortfolio);
+document.getElementById('quantAuditRun').addEventListener('click',runQuantAudit);
 
 const BT_PERIODS=[90,180,365];
 const BT_STRATEGIES=[{name:'SMA 7/21',fast:7,slow:21},{name:'SMA 10/30',fast:10,slow:30},{name:'SMA 20/50',fast:20,slow:50}];
@@ -684,7 +687,7 @@ async function runIntelligence(){
  const btn=document.getElementById('intelRun'),status=document.getElementById('intelStatus');
  const asset=ASSETS.find(a=>a.id===document.getElementById('intelAsset').value)||ASSETS[0],days=Number(document.getElementById('intelPeriod').value);
  btn.disabled=true;btn.textContent='Analisi…';status.className='notice';status.textContent='Caricamento storico di '+asset.symbol+'…';
- try{const series=await getHistory(asset.id);renderIntelligence(series,asset,days);status.textContent='Analisi completata · '+asset.symbol+' · '+series.length+' osservazioni giornaliere.';}
+ try{const series=await getHistory(asset.id);renderIntelligence(series,asset,days);status.textContent='Analisi completata · '+asset.symbol+' · '+historyWindow(series,days).length+' osservazioni nella finestra selezionata (storico disponibile: '+series.length+').';}
  catch(error){status.className='notice warn';status.textContent='Analisi non disponibile: '+(error.message||String(error))+'. Riprova più tardi.';}
  finally{btn.disabled=false;btn.textContent='Aggiorna analisi';}
 }
@@ -712,6 +715,35 @@ function setupAcademy(){
  document.getElementById('quizReset').addEventListener('click',()=>{form.reset();const out=document.getElementById('quizResult');out.textContent='Rispondi alle cinque domande.';out.className='quiz-feedback muted';});
 }
 
+function runQuantAudit(){
+ const root=document.getElementById('quantAuditResult');
+ const checks=[];
+ const add=(name,ok,detail)=>checks.push({name,ok:!!ok,detail});
+ const near=(a,b,tol=1e-8)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=tol;
+ try{
+  add('Media mobile semplice',near(maValue([10,20,30,40],2,3),35),'SMA(2) sugli ultimi due valori: atteso 35.');
+  const flat=Array.from({length:200},(_,i)=>({date:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10),price:100}));
+  const flatBt=calculateBacktest(flat,BT_STRATEGIES[0]);
+  add('Mercato piatto: nessuna operazione',flatBt.trades===0&&near(flatBt.strategyReturn,0)&&near(flatBt.drawdown,0),'Una serie costante non deve generare incroci SMA né rendimento.');
+  const flatOos=calculateOutOfSample(flat,BT_STRATEGIES[0]);
+  add('OOS piatto e costi benchmark',flatOos.trades===0&&flatOos.benchmarkReturn<0&&near(flatOos.returnPct,0),'Nessuna operazione strategica; il benchmark riflette i costi simulati.');
+  const wf=calculateWalkForward(flat);
+  add('Walk-forward senza segnali',!!wf&&wf.totalFolds===3&&wf.positiveFolds===0&&near(wf.returnPct,0),'Tre blocchi disponibili e nessun rendimento artificiale.');
+  const rising=Array.from({length:200},(_,i)=>({date:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10),price:100+i}));
+  const riseBt=calculateBacktest(rising,BT_STRATEGIES[0]);
+  add('Serie crescente: valori finiti',Number.isFinite(riseBt.strategyReturn)&&Number.isFinite(riseBt.drawdown)&&riseBt.finalValue>0,'Rendimento, capitale finale e drawdown devono essere numerici e finiti.');
+  const win=historyWindow(rising,90);
+  add('Finestra temporale',win.length>=90&&win.length<=91&&win[0].date<=win[win.length-1].date,'La selezione temporale deve restituire circa 90 osservazioni ordinate.');
+  if(lastBacktestResults.length){
+   const allFinite=lastBacktestResults.every(r=>Number.isFinite(r.strategyReturn)&&Number.isFinite(r.oos.returnPct)&&Number.isFinite(r.drawdown)&&r.drawdown>=-1e-8&&r.drawdown<=100+1e-8);
+   const active=lastBacktestResults.filter(r=>r.oos.trades>0).length;
+   const inactive=lastBacktestResults.filter(r=>r.oos.trades===0).length;
+   add('Coerenza risultati backtest',allFinite&&active+inactive===lastBacktestResults.length,'Test disponibili: '+lastBacktestResults.length+'; OOS attivi: '+active+'; senza operazioni: '+inactive+'.');
+  }else add('Coerenza risultati backtest',false,'Esegui prima la validazione comparativa completa.');
+ }catch(error){add('Esecuzione audit',false,error.message||String(error));}
+ const passed=checks.filter(x=>x.ok).length,total=checks.length;
+ root.innerHTML='<b>Audit quantitativo: '+passed+'/'+total+' controlli superati</b><ul>'+checks.map(x=>'<li class="'+(x.ok?'positive':'negative')+'"><b>'+(x.ok?'OK':'ATTENZIONE')+' · '+esc(x.name)+'</b><br>'+esc(x.detail)+'</li>').join('')+'</ul><div class="backtest-note">Questi controlli verificano proprietà matematiche e coerenza interna su dati sintetici e risultati caricati. Non certificano la qualità dei dati di mercato né dimostrano capacità predittiva.</div>';
+}
 function exportCSV(){
  const lines=[['Data','Operazione','Asset','Quantita','Valore netto EUR','Commissione EUR'],...state.history.map(t=>[new Date(t.time).toISOString(),t.side==='buy'?'ACQUISTO':'VENDITA',t.symbol,t.qty,t.net,t.fee])];
  const csv=String.fromCharCode(0xFEFF)+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
