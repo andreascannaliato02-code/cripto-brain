@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d16"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="CRYPTO BRAIN"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
-<title>CRYPTO BRAIN — v2.1.0</title>
+<title>CRYPTO BRAIN — v2.1.1</title>
 <style>
 :root{--bg:#090d16;--panel:#111827;--panel2:#0d1421;--line:#243047;--text:#edf3ff;--muted:#91a0b8;--green:#32d296;--red:#ff667a;--yellow:#f6c85f;--blue:#77a7ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#15213a 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -175,6 +175,49 @@ body:not([data-page="homeTop"]) .notice:first-of-type{display:none}
 .chat-actions button{font-size:11px;padding:7px 9px;border-radius:999px;background:#12243a;border-color:#41627f;color:#cceeff}
 .assistant-launch.voice-session{border-color:#5ce4c1;box-shadow:0 0 0 5px #5ce4c122,0 12px 38px #0009,0 0 28px #55cbe355;animation:jarvisPulse 2s ease-in-out infinite}
 @keyframes jarvisPulse{50%{box-shadow:0 0 0 9px #5ce4c10d,0 12px 38px #0009,0 0 32px #55cbe366}}
+
+/* v2.1.1 · immersive voice cockpit */
+#assistantVoiceScrim{display:none;position:fixed;inset:0;z-index:78;background:radial-gradient(ellipse at 50% 25%,#16324dcc,#030711f5 72%);backdrop-filter:blur(12px)}
+body.voice-ui #assistantVoiceScrim{display:block}
+body.voice-ui .assistant-drawer{display:flex!important;position:fixed;z-index:79;inset:clamp(10px,3vh,28px) clamp(10px,4vw,48px);width:auto;height:auto;max-width:980px;margin:auto;border-radius:28px;border:1px solid #5b829e;background:linear-gradient(155deg,#102238f7,#081321 58%,#0b1728);box-shadow:0 30px 120px #000d,0 0 70px #45c9e51c;overflow:hidden}
+body.voice-ui .assistant-head{padding:18px 22px;background:linear-gradient(100deg,#173b50,#222d55);min-height:76px}
+body.voice-ui .assistant-head strong{font-size:16px;letter-spacing:.1em}
+body.voice-ui .assistant-mode{text-align:center;padding:11px 16px;font-size:12px;letter-spacing:.04em}
+.assistant-voice-stage{display:none;position:relative;min-height:230px;padding:24px 16px 18px;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#1d527044,transparent 58%)}
+body.voice-ui .assistant-voice-stage{display:flex}
+.voice-orb-wrap{width:142px;height:142px;position:relative;display:grid;place-items:center;margin:2px auto 16px}
+.voice-orb-ring,.voice-orb-ring:before,.voice-orb-ring:after{position:absolute;inset:0;border:1px solid #75dff477;border-radius:50%;content:"";animation:voiceOrbit 5s linear infinite}
+.voice-orb-ring:before{inset:10px;border-color:#6e9eff66;animation:voiceOrbit 7s linear infinite reverse}
+.voice-orb-ring:after{inset:22px;border-color:#62e8cb55;animation:voiceOrbit 9s linear infinite}
+.voice-orb-core{width:76px;height:76px;border-radius:28px;display:grid;place-items:center;font-size:38px;color:#d9fbff;background:radial-gradient(circle at 35% 25%,#75e7ed,#426eaa 48%,#242d63 78%);border:1px solid #a2f5ff;box-shadow:0 0 25px #62dce988,0 0 65px #526ee855,inset 0 0 22px #ffffff38;animation:voiceCore 2.4s ease-in-out infinite}
+body.voice-ui.voice-listening .voice-orb-core{box-shadow:0 0 28px #62e8c9,0 0 80px #62e8c966,inset 0 0 22px #ffffff55}
+body.voice-ui.voice-speaking .voice-orb-core{box-shadow:0 0 35px #8aa8ff,0 0 100px #8aa8ff88,inset 0 0 22px #ffffff66;animation-duration:1s}
+.voice-stage-title{font-size:17px;font-weight:750;letter-spacing:.04em}
+.voice-stage-caption{font-size:12px;color:#9eb8d0;margin-top:6px;max-width:420px;line-height:1.55}
+.voice-wave{height:24px;display:flex;align-items:center;justify-content:center;gap:4px;margin-top:12px}
+.voice-wave i{display:block;width:3px;height:6px;border-radius:9px;background:#77e3e5;opacity:.7}
+body.voice-ui.voice-speaking .voice-wave i{animation:voiceWave .7s ease-in-out infinite alternate}
+.voice-wave i:nth-child(2n){animation-delay:.12s}.voice-wave i:nth-child(3n){animation-delay:.24s}
+@keyframes voiceOrbit{to{transform:rotate(360deg)}}
+@keyframes voiceCore{50%{transform:scale(1.045)}}
+@keyframes voiceWave{to{height:22px;opacity:1}}
+body.voice-ui .assistant-messages{max-height:30vh;flex:1;min-height:90px;padding:12px 20px}
+body.voice-ui .assistant-session-controls{justify-content:center;padding:13px 18px;background:#0a1726}
+body.voice-ui .assistant-session-controls button{max-width:210px;min-height:44px;font-size:12px}
+body.voice-ui .assistant-voicebar{padding:10px 18px;justify-content:center}
+body.voice-ui .assistant-input{padding:14px 18px}
+body.voice-ui .assistant-input input{font-size:15px}
+@media(max-width:600px){
+ body.voice-ui .assistant-drawer{inset:0;border-radius:0;border:0;max-width:none}
+ body.voice-ui .assistant-head{padding:15px 16px}
+ .assistant-voice-stage{min-height:215px;padding:16px 12px}
+ .voice-orb-wrap{width:126px;height:126px}
+ .voice-orb-core{width:68px;height:68px;font-size:34px}
+ body.voice-ui .assistant-messages{max-height:24vh;padding:10px 14px}
+ body.voice-ui .assistant-session-controls{padding:10px}
+ body.voice-ui .assistant-session-controls button{font-size:10px;padding:10px 5px}
+}
+
 </style>
 </head>
 <body>
@@ -312,12 +355,19 @@ body:not([data-page="homeTop"]) .notice:first-of-type{display:none}
   <h2>Registro simulazioni</h2>
   <div class="tablewrap"><table><thead><tr><th>Data</th><th>Operazione</th><th>Asset</th><th>Quantità</th><th>Valore netto</th><th>Commissione</th></tr></thead><tbody id="history"><tr><td colspan="6">Nessuna operazione.</td></tr></tbody></table></div>
  </section>
- <div class="footer">CRYPTO BRAIN v2.1.0 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
+ <div class="footer">CRYPTO BRAIN v2.1.1 · Prezzi indicativi da CoinGecko · Commissione simulata 0,25% · Slippage simulato 0,10% per lato.<br>Il mercato crypto è volatile. Questa applicazione è didattica e non fornisce consulenza finanziaria.</div>
 </main>
+<div id="assistantVoiceScrim" aria-hidden="true"></div>
 <button class="assistant-launch" id="assistantToggle" aria-label="Apri assistente" title="Apri CRYPTO BRAIN AI">✧</button>
 <aside class="assistant-drawer" id="assistantDrawer" aria-label="Assistente CRYPTO BRAIN">
  <div class="assistant-head"><div><strong><span class="assistant-status-dot"></span>CRYPTO BRAIN AI</strong><small>Assistente dell'app · modalità locale</small></div><button class="secondary" id="assistantClose" aria-label="Chiudi assistente">✕</button></div>
  <div class="assistant-mode" id="assistantMode">Pronto · posso navigare e avviare gli strumenti disponibili</div>
+ <div class="assistant-voice-stage" id="assistantVoiceStage" aria-live="polite">
+  <div class="voice-orb-wrap"><div class="voice-orb-ring"></div><div class="voice-orb-core">✧</div></div>
+  <div class="voice-stage-title" id="assistantVoiceTitle">CRYPTO BRAIN è pronto</div>
+  <div class="voice-stage-caption" id="assistantVoiceCaption">Parla in modo naturale. Puoi interrompermi o chiedermi di aprire una sezione.</div>
+  <div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ </div>
  <div class="assistant-messages" id="assistantMessages" aria-live="polite"><div class="chat-msg bot">Ciao! Sono l'assistente di CRYPTO BRAIN. Posso aprire le sezioni, riassumere il portafoglio virtuale, aggiornare i prezzi e avviare analisi e controlli. Puoi scrivermi oppure usare il microfono.</div></div>
  <div class="assistant-voicebar" id="assistantVoiceSettings" hidden><label for="assistantVoice">Voce</label><select id="assistantVoice" aria-label="Seleziona voce italiana"><option value="auto">Automatica · italiano</option></select><label><input id="assistantSpeak" type="checkbox" checked> Audio</label></div>
  <div class="assistant-session-controls" id="assistantVoiceControls" hidden><button type="button" class="secondary" id="assistantStop">Stop audio</button><button type="button" id="assistantTalk">🎙 Parla / interrompi</button><button type="button" class="danger" id="assistantEndVoice">Termina voce</button></div>
@@ -932,10 +982,19 @@ render();refresh();setInterval(refresh,REFRESH_MS);
  const voiceSelect=document.getElementById('assistantVoice'),speakToggle=document.getElementById('assistantSpeak'),mic=document.getElementById('assistantMic');
  const voiceSettings=document.getElementById('assistantVoiceSettings'),voiceControls=document.getElementById('assistantVoiceControls'),talkButton=document.getElementById('assistantTalk'),endVoiceButton=document.getElementById('assistantEndVoice'),stopButton=document.getElementById('assistantStop');
  const orb=document.getElementById('assistantToggle'),Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const voiceTitle=document.getElementById('assistantVoiceTitle'),voiceCaption=document.getElementById('assistantVoiceCaption'),voiceScrim=document.getElementById('assistantVoiceScrim');
+ function voiceVisual(state){
+  document.body.classList.toggle('voice-ui',voiceSession);
+  document.body.classList.toggle('voice-listening',voiceSession&&state==='listening');
+  document.body.classList.toggle('voice-speaking',voiceSession&&state==='speaking');
+  if(voiceTitle)voiceTitle.textContent=state==='listening'?'Ti sto ascoltando':state==='speaking'?'Sto parlando':'CRYPTO BRAIN è pronto';
+  if(voiceCaption)voiceCaption.textContent=state==='listening'?'Dimmi cosa vuoi fare: posso aprire le sezioni e usare gli strumenti disponibili.':state==='speaking'?'Puoi interrompermi in qualsiasi momento e parlare quando vuoi.':'Tocca “Parla / interrompi” per iniziare a parlare.';
+ }
  let voiceSession=false,listening=false,speechActive=false,recognition=null;
  orb.onclick=()=>{drawer.classList.toggle('open');if(drawer.classList.contains('open'))input.focus();};
+ voiceScrim.onclick=()=>{if(voiceSession){drawer.classList.remove('open');}else drawer.classList.remove('open');};
  document.getElementById('assistantClose').onclick=()=>{drawer.classList.remove('open');if(!voiceSession)stopSpeech();};
- function stopSpeech(){if('speechSynthesis'in window)window.speechSynthesis.cancel();speechActive=false;}
+ function stopSpeech(){if('speechSynthesis'in window)window.speechSynthesis.cancel();speechActive=false;if(voiceSession)voiceVisual('listening');}
  function stopListening(){if(recognition&&listening){try{recognition.stop();}catch(e){}}listening=false;}
  function italianVoices(){return ('speechSynthesis'in window?window.speechSynthesis.getVoices():[]).filter(v=>(v.lang||'').toLowerCase().startsWith('it'));}
  function populateVoices(){
@@ -956,11 +1015,11 @@ render();refresh();setInterval(refresh,REFRESH_MS);
  }
  function startVoiceSession(){
   if(!Recognition){mode.textContent='Il riconoscimento vocale non è supportato da questo browser. Puoi usare la chat testuale.';return;}
-  voiceSession=true;voiceControls.hidden=false;voiceSettings.hidden=false;orb.classList.add('voice-session');
+  voiceSession=true;voiceControls.hidden=false;voiceSettings.hidden=false;orb.classList.add('voice-session');drawer.classList.add('open');voiceVisual('listening');
   mode.textContent='Modalità JARVIS attiva · puoi parlare anche mentre navighi nelle sezioni dell’app.';
   if(!recognition){
    recognition=new Recognition();recognition.lang='it-IT';recognition.interimResults=false;recognition.continuous=false;
-   recognition.onstart=()=>{listening=true;mic.classList.add('voice-active');talkButton.textContent='🎙 Ti ascolto…';mode.textContent='Ti ascolto · parla pure';};
+   recognition.onstart=()=>{listening=true;mic.classList.add('voice-active');talkButton.textContent='🎙 Ti ascolto…';mode.textContent='Ti ascolto · parla pure';voiceVisual('listening');};
    recognition.onend=()=>{listening=false;mic.classList.remove('voice-active');talkButton.textContent='🎙 Parla / interrompi';if(voiceSession&&!speechActive)mode.textContent='Modalità JARVIS attiva · tocca Parla per riprendere.';};
    recognition.onresult=e=>{const heard=e.results?.[0]?.[0]?.transcript||'';if(heard){stopSpeech();command(heard);}};
    recognition.onerror=e=>{listening=false;mic.classList.remove('voice-active');mode.textContent=e.error==='not-allowed'?'Consenti il microfono nelle impostazioni di iOS/browser.':'Microfono non disponibile. Puoi riprovare o scrivere.';};
@@ -968,7 +1027,7 @@ render();refresh();setInterval(refresh,REFRESH_MS);
   startListening();
  }
  function endVoiceSession(){
-  voiceSession=false;stopListening();stopSpeech();voiceControls.hidden=true;voiceSettings.hidden=true;orb.classList.remove('voice-session');
+  voiceSession=false;stopListening();stopSpeech();voiceControls.hidden=true;voiceSettings.hidden=true;orb.classList.remove('voice-session');document.body.classList.remove('voice-ui','voice-listening','voice-speaking');
   mode.textContent='Pronto · chat testuale e strumenti dell’app disponibili.';
  }
  function speakText(text){
@@ -976,10 +1035,10 @@ render();refresh();setInterval(refresh,REFRESH_MS);
   stopSpeech();
   const u=new SpeechSynthesisUtterance(String(text).replace(/https?:\/\/\S+/g,'link'));
   u.lang='it-IT';u.rate=.94;u.pitch=1.02;u.volume=1;const voice=chosenVoice();if(voice)u.voice=voice;
-  u.onstart=()=>{speechActive=true;mode.textContent='JARVIS sta parlando · puoi interromperlo in qualsiasi momento.';};
-  u.onend=()=>{speechActive=false;if(voiceSession){mode.textContent='Risposta terminata · ascolto in ripresa.';setTimeout(startListening,350);}};
-  u.onerror=()=>{speechActive=false;mode.textContent='Voce non disponibile su questo dispositivo.';};
-  window.speechSynthesis.speak(u);
+  u.onstart=()=>{speechActive=true;mode.textContent='JARVIS sta parlando · puoi interromperlo in qualsiasi momento.';voiceVisual('speaking');};
+  u.onend=()=>{speechActive=false;if(voiceSession){mode.textContent='Risposta terminata · ascolto in ripresa.';voiceVisual('listening');setTimeout(startListening,500);}};
+  u.onerror=()=>{speechActive=false;mode.textContent='La sintesi vocale non è partita. Riprova con Audio attivo o seleziona un’altra voce.';voiceVisual('listening');};
+  try{window.speechSynthesis.cancel();window.speechSynthesis.resume();window.speechSynthesis.speak(u);}catch(error){speechActive=false;mode.textContent='Audio non disponibile in questo momento.';}
  }
  function say(t,who){
   const e=document.createElement('div');e.className='chat-msg '+who;e.textContent=t;msgs.appendChild(e);
@@ -1017,14 +1076,14 @@ render();refresh();setInterval(refresh,REFRESH_MS);
   }
   if(s.includes('riepilogo')||s.includes('quanto vale il portafoglio')||s.includes('come sta il portafoglio')||s.includes('quanto sto guadagnando')){say(portfolioSummary(),'bot');return;}
   const section=sectionMap.find(x=>x.keys.some(k=>s.includes(k))&&(s.includes('apri')||s.includes('vai')||s.includes('mostra')||s.includes('vedi')||s.startsWith('sezione')));
-  if(section){go(section.id);say('Ho aperto '+section.name+'. Le informazioni mostrate sono quelle disponibili nell’app.','bot');return;}
+  if(section){go(section.id);drawer.classList.remove('open');say('Ho aperto '+section.name+'. La pagina è pronta.','bot');return;}
   if(s.includes('aggiorna')&&(s.includes('dati')||s.includes('prezzi')||s.includes('mercato'))){go('marketPanel');await refresh();say('Ho terminato il tentativo di aggiornamento. Controlla lo stato della connessione e l’orario dei dati nella sezione Mercati.','bot');return;}
-  if(s.includes('audit')){go('advancedPanel');runQuantAudit();say('Audit quantitativo avviato. Consulta i controlli in Advanced Lab. Ricorda: verifica la coerenza matematica, non prevede il mercato.','bot');return;}
-  if((s.includes('simulazione portafoglio')||s.includes('portafoglio diversificato'))&&(s.includes('avvia')||s.includes('esegui')||s.includes('ripeti'))){go('advancedPanel');await runDiversifiedPortfolio();say('La simulazione virtuale del portafoglio è terminata o ha mostrato un errore. Controlla il risultato in Advanced Lab.','bot');return;}
-  if((s.includes('backtest')||s.includes('analisi completa'))&&(s.includes('avvia')||s.includes('esegui')||s.includes('ripeti'))){go('backtestPanel');await runBacktest();say('Il backtest è terminato o ha segnalato dati non disponibili. Consulta il riepilogo e i test completati.','bot');return;}
+  if(s.includes('audit')){go('advancedPanel');drawer.classList.remove('open');runQuantAudit();say('Audit quantitativo avviato. Consulta i controlli in Advanced Lab. Ricorda: verifica la coerenza matematica, non prevede il mercato.','bot');return;}
+  if((s.includes('simulazione portafoglio')||s.includes('portafoglio diversificato'))&&(s.includes('avvia')||s.includes('esegui')||s.includes('ripeti'))){go('advancedPanel');drawer.classList.remove('open');await runDiversifiedPortfolio();say('La simulazione virtuale del portafoglio è terminata o ha mostrato un errore. Controlla il risultato in Advanced Lab.','bot');return;}
+  if((s.includes('backtest')||s.includes('analisi completa'))&&(s.includes('avvia')||s.includes('esegui')||s.includes('ripeti'))){go('backtestPanel');drawer.classList.remove('open');await runBacktest();say('Il backtest è terminato o ha segnalato dati non disponibili. Consulta il riepilogo e i test completati.','bot');return;}
   if(s.includes('analizza')&&/(btc|bitcoin|eth|ethereum|sol|solana|bnb|xrp|ada|link|doge)/.test(s)){
    const a=s.includes('eth')?'ethereum':s.includes('sol')?'solana':s.includes('bnb')?'binancecoin':s.includes('xrp')?'ripple':s.includes('ada')?'cardano':s.includes('link')?'chainlink':s.includes('doge')?'dogecoin':'bitcoin';
-   document.getElementById('intelAsset').value=a;go('intelligencePanel');await runIntelligence();say('Ho aggiornato l’analisi descrittiva. Puoi leggere grafico, variazioni, volatilità e drawdown. Non è una previsione né un segnale operativo.','bot');return;
+   document.getElementById('intelAsset').value=a;go('intelligencePanel');drawer.classList.remove('open');await runIntelligence();say('Ho aggiornato l’analisi descrittiva. Puoi leggere grafico, variazioni, volatilità e drawdown. Non è una previsione né un segnale operativo.','bot');return;
   }
   say('Posso eseguire i comandi locali già integrati, ma non posso ancora rispondere liberamente a qualsiasi domanda: il collegamento a un modello AI generativo richiede un backend sicuro che non è ancora configurato. Prova “riepilogo portafoglio”, “apri Advanced Lab” o “analizza BTC”.','bot');
  }
